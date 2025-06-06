@@ -24,7 +24,7 @@ constants of full-`constexpr` enums. To extend:
      replacement macros for `enum.h` to use. Pick a name for this file and a
      location somewhere in your include path. I will assume that this file is
      `common/enum_macros.h` in your project.
-  4. Run `python make_macros.py 512 64 > common/enum_macros.h`.
+  4. Run `python3 make_macros.py 512 64 > common/enum_macros.h`.
   5. Define `BETTER_ENUMS_MACRO_FILE <common/enum_macros.h>` before including
      `enum.h`. This is typically done by supplying extra flags to the compiler
      on the command line:

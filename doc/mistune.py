@@ -944,7 +944,7 @@ class Markdown(object):
         if not self.footnotes:
             return out
 
-        footnotes = filter(lambda o: keys.get(o['key']), self.footnotes)
+        footnotes = [o for o in self.footnotes if keys.get(o['key'])]
         self.footnotes = sorted(
             footnotes, key=lambda o: keys.get(o['key']), reverse=True
         )

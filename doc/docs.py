@@ -1,4 +1,4 @@
-#! /usr/bin/env python
+#!/usr/bin/env python3
 
 import glob
 import re
@@ -8,7 +8,7 @@ import transform
 import os
 import os.path
 import sys
-import urllib
+import urllib.parse
 
 TEMPLATE_DIRECTORY = "template"
 OUTPUT_DIRECTORY   = "html"
@@ -85,8 +85,8 @@ def compose_page(relative_path, definitions):
     definitions["canonical"] = canonical
     definitions["prefix"] = prefix
 
-    definitions["quoted_url"] = urllib.quote(definitions["canonical"], "")
-    definitions["quoted_title"] = urllib.quote(definitions["title"], "")
+    definitions["quoted_url"] = urllib.parse.quote(definitions["canonical"], "")
+    definitions["quoted_title"] = urllib.parse.quote(definitions["title"], "")
 
     if "class" not in definitions:
         definitions["class"] = ""
@@ -140,9 +140,7 @@ def compose_general_page(relative_path):
     write_page(relative_path, text)
 
 def list_general_pages():
-    return filter(
-        lambda s: not os.path.splitext(os.path.basename(s))[0].isupper(),
-        glob.glob("*.md"))
+    return [s for s in glob.glob("*.md") if not os.path.splitext(os.path.basename(s))[0].isupper()]
 
 def process_threaded(directory):
     sources = glob.glob(os.path.join(directory, "*.md"))

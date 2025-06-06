@@ -1,4 +1,4 @@
-#! /usr/bin/env python
+#!/usr/bin/env python3
 
 # Reads mixed source/text markdown files and outputs HTML and/or C++ source.
 # Usage:
@@ -48,9 +48,9 @@ def pretty_print(text, prefix, start_with_prefix = True):
 
 def camel_case(text):
     components = re.split("[ -]+", text)
-    components = map(lambda s: s.capitalize(), components)
+    components = [s.capitalize() for s in components]
     result = "".join(components)
-    result = filter(lambda c: c not in ",!:-$()?", result)
+    result = "".join([c for c in result if c not in ",!:-$()?"])
     return result
 
 class HtmlRenderer(mistune.Renderer):
