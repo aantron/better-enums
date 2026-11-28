@@ -1,6 +1,6 @@
 # Invoked automatically by the Makefile.
 
-cmake_minimum_required(VERSION 3.1.0 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.10.0 FATAL_ERROR)
 
 project("Better Enums Testing" CXX)
 
@@ -59,10 +59,22 @@ endif()
 #
 # If no configuration is explicitly requested, default to compiling with no
 # special flags, with the latest standard supported by the compiler.
+#
+# STANDARD overrides the language mode while CONFIGURATION still selects the
+# test set. This is used for forward-compatibility testing.
 
 set(DO_NOT_TEST_FILE "${CMAKE_BINARY_DIR}/do-not-test")
 
-if(CONFIGURATION STREQUAL CONSTEXPR)
+if(DEFINED STANDARD)
+    if(MSVC AND STANDARD EQUAL 26)
+        # CMake has no C++26 mode for MSVC; latest is the equivalent.
+        set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /std:c++latest")
+    else()
+        set(CMAKE_CXX_STANDARD ${STANDARD})
+        set(CMAKE_CXX_STANDARD_REQUIRED ON)
+        set(CMAKE_CXX_EXTENSIONS OFF)
+    endif()
+elseif(CONFIGURATION STREQUAL CONSTEXPR)
     if(SUPPORTS_CONSTEXPR)
         set(CMAKE_CXX_STANDARD 11)
     else()
@@ -202,6 +214,10 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES Clang)
     # CxxTest casts to const scalars; GCC 8 warns on them (bug 82219).
     add_cxx_flag_to_target_if_supported(
         cxxtest "-Wno-error=ignored-qualifiers")
+
+    # C++20 deprecates enum/float arithmetic, which CxxTest uses.
+    add_cxx_flag_to_target_if_supported(
+        cxxtest "-Wno-error=deprecated-enum-float-conversion")
 
     # Clang 16+ includes this in -Weverything; indexing is by design here.
     if(CMAKE_CXX_COMPILER_ID MATCHES Clang

@@ -68,6 +68,15 @@ unix :
 		MAKE_COMMAND=$(UNIX_MAKE_COMMAND) \
 		OUTPUT_DIRECTORY=$(UNIX_OUTPUT_DIRECTORY) all-configurations
 
+.PHONY : forward-compatibility
+forward-compatibility :
+	make TITLE=$(COMPILER)-c++$(STANDARD) \
+		CMAKE_OPTIONS="-DCMAKE_CXX_COMPILER=$(COMPILER) \
+		-DCONFIGURATION=CXX14 -DSTANDARD=$(STANDARD)" \
+		MAKE_COMMAND=$(UNIX_MAKE_COMMAND) \
+		OUTPUT_DIRECTORY=$(UNIX_OUTPUT_DIRECTORY) \
+		one-configuration
+
 # Example: make TITLE=vc2013 COMPILER="Visual Studio 12 2013" ms
 .PHONY : ms
 ms :

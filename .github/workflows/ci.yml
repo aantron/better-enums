@@ -130,3 +130,134 @@ jobs:
               export PATH="/cxxtest/bin:$PATH"
               make -C test COMPILER=${{ matrix.cc }} unix
             '
+
+  forward-compatibility-linux:
+    name: linux-${{ matrix.compiler }}-c++${{ matrix.standard }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [g++-14, clang++-18]
+        standard: [17, 20, 23, 26]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            g++-14 clang-18 make python3
+
+      - name: Install CMake
+        run: |
+          curl -fsSL \
+            https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-linux-x86_64.tar.gz \
+            -o "$RUNNER_TEMP/cmake.tar.gz"
+          tar -xzf "$RUNNER_TEMP/cmake.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/cmake-3.31.6-linux-x86_64/bin" \
+            >> "$GITHUB_PATH"
+
+      - name: Install CxxTest
+        run: |
+          git clone --depth 1 --branch 4.4 \
+            https://github.com/CxxTest/cxxtest.git \
+            "$RUNNER_TEMP/cxxtest"
+          # CxxTest 4.4 uses enum/float arithmetic that C++26 rejects.
+          sed -i \
+            -e 's/t \/= BASE/t \/= (double) BASE/' \
+            -e 's/t \*= BASE/t *= (double) BASE/' \
+            "$RUNNER_TEMP/cxxtest/cxxtest/ValueTraits.cpp"
+          ln -sfn "$RUNNER_TEMP/cxxtest/cxxtest" \
+            "$GITHUB_WORKSPACE/cxxtest"
+
+      - name: Generate tests.cc
+        run: |
+          python3 "$RUNNER_TEMP/cxxtest/bin/cxxtestgen" \
+            --error-printer \
+            -o "$GITHUB_WORKSPACE/test/cxxtest/tests.cc" \
+            "$GITHUB_WORKSPACE/test/cxxtest/stream.h" \
+            "$GITHUB_WORKSPACE/test/cxxtest/general.h"
+
+      - name: Run tests
+        env:
+          MAKEFLAGS: -j2
+        run: |
+          make -C test \
+            COMPILER=${{ matrix.compiler }} \
+            STANDARD=${{ matrix.standard }} \
+            forward-compatibility
+
+  forward-compatibility-windows:
+    name: windows-msvc-c++${{ matrix.standard }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        standard: [17, 20, 23, 26]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install CMake
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri `
+            https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-windows-x86_64.zip `
+            -OutFile "$env:RUNNER_TEMP\cmake.zip"
+          Expand-Archive "$env:RUNNER_TEMP\cmake.zip" `
+            -DestinationPath "$env:RUNNER_TEMP"
+          "$env:RUNNER_TEMP\cmake-3.31.6-windows-x86_64\bin" |
+            Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Install CxxTest
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch 4.4 `
+            https://github.com/CxxTest/cxxtest.git `
+            "$env:RUNNER_TEMP\cxxtest"
+          # CxxTest 4.4 uses enum/float arithmetic that C++26 rejects.
+          $valueTraits = `
+            "$env:RUNNER_TEMP\cxxtest\cxxtest\ValueTraits.cpp"
+          $text = Get-Content $valueTraits -Raw
+          $text = $text.Replace('t /= BASE', 't /= (double) BASE')
+          $text = $text.Replace('t *= BASE', 't *= (double) BASE')
+          Set-Content $valueTraits -Value $text -NoNewline
+          Copy-Item -Recurse `
+            "$env:RUNNER_TEMP\cxxtest\cxxtest" `
+            "$env:GITHUB_WORKSPACE\cxxtest"
+
+      - name: Generate tests.cc
+        shell: pwsh
+        run: |
+          Push-Location "$env:GITHUB_WORKSPACE\test"
+          python "$env:RUNNER_TEMP\cxxtest\bin\cxxtestgen" `
+            --error-printer `
+            -o cxxtest/tests.cc `
+            cxxtest/stream.h cxxtest/general.h
+          Pop-Location
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake -S test -B build -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DCONFIGURATION=CXX14 -DSTANDARD=${{ matrix.standard }}
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build build --parallel 2
+
+      - name: Run tests
+        shell: pwsh
+        run: |
+          .\build\cxxtest.exe
+          $actual = (& .\build\example-5-map.exe) -join "`n"
+          $expected = (Get-Content .\test\expect\5-map) -join "`n"
+          if ($actual -ne $expected) {
+              Write-Error "example-5-map output mismatch"
+              exit 1
+          }
