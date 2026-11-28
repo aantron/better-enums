@@ -55,7 +55,8 @@ class MultiLine(object):
                 break_line = True
 
         if break_line:
-            print(' ' * (self._columns_left - 1) + '\\', file=self._stream)
+            self._stream.write(
+                ' ' * (self._columns_left - 1) + '\\\n')
             self._stream.write(' ' * self._indent)
             self._columns_left = self._columns - self._indent
             token = token.lstrip()
