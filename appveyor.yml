@@ -8,22 +8,37 @@ branches:
 skip_tags : true
 shallow_clone: true
 
-os: Visual Studio 2017
-
 environment:
   matrix:
+    - TITLE: vc2022
+      COMPILER: Visual Studio 17 2022
+      APPVEYOR_BUILD_WORKER_IMAGE: Visual Studio 2022
+    - TITLE: vc2019
+      COMPILER: Visual Studio 16 2019
+      APPVEYOR_BUILD_WORKER_IMAGE: Visual Studio 2019
     - TITLE: vc2017
       COMPILER: Visual Studio 15 2017
+      APPVEYOR_BUILD_WORKER_IMAGE: Visual Studio 2017
     - TITLE: vc2015
       COMPILER: Visual Studio 14 2015
-    - TITLE: vc2013
-      COMPILER: Visual Studio 12 2013
+      APPVEYOR_BUILD_WORKER_IMAGE: Visual Studio 2015
+    - TITLE: vc2012
+      COMPILER: Visual Studio 11 2012
+      APPVEYOR_BUILD_WORKER_IMAGE: Visual Studio 2015
+    - TITLE: vc2010
+      COMPILER: Visual Studio 10 2010
+      APPVEYOR_BUILD_WORKER_IMAGE: Visual Studio 2015
+    - TITLE: vc2008
+      COMPILER: Visual Studio 9 2008
+      APPVEYOR_BUILD_WORKER_IMAGE: Visual Studio 2015
 
 install:
-  - git clone --depth 1 https://github.com/CxxTest/cxxtest.git
+  - git clone --depth 1 --branch 4.4 https://github.com/CxxTest/cxxtest.git
+  - appveyor DownloadFile https://github.com/Kitware/CMake/releases/download/v3.24.4/cmake-3.24.4-windows-x86_64.zip -FileName cmake-3.24.4-windows-x86_64.zip
+  - ps: Expand-Archive .\cmake-3.24.4-windows-x86_64.zip -DestinationPath .
 
 build_script:
   - set CL=/I C:\projects\better-enums\cxxtest
-  - set PATH=%PATH%;C:\projects\better-enums\cxxtest\bin;C:\cygwin\bin
+  - set PATH=%APPVEYOR_BUILD_FOLDER%\cmake-3.24.4-windows-x86_64\bin;%PATH%;C:\projects\better-enums\cxxtest\bin;C:\cygwin\bin
   - cd test
   - make ms

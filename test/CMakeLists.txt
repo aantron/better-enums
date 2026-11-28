@@ -199,5 +199,16 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES Clang)
     add_cxx_flag_to_target_if_supported(linking "-Wconversion")
     add_cxx_flag_to_target_if_supported(linking "-Wuseless-cast")
 
+    # CxxTest casts to const scalars; GCC 8 warns on them (bug 82219).
+    add_cxx_flag_to_target_if_supported(
+        cxxtest "-Wno-error=ignored-qualifiers")
+
+    # Clang 16+ includes this in -Weverything; indexing is by design here.
+    if(CMAKE_CXX_COMPILER_ID MATCHES Clang
+       AND NOT CMAKE_CXX_COMPILER_VERSION VERSION_LESS 16)
+        add_cxx_flag_to_target_if_supported(
+            linking "-Wno-unsafe-buffer-usage")
+    endif()
+
     add_definitions("-Werror")
 endif()

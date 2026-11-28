@@ -200,7 +200,8 @@ class EnumTests : public CxxTest::TestSuite {
         TS_ASSERT_EQUALS(Channel::_from_integral_unchecked(1), +Channel::Green);
         TS_ASSERT_DIFFERS(Channel::_from_integral_unchecked(1), +Channel::Blue);
 
-        TS_ASSERT_THROWS(Channel::_from_integral(3), std::runtime_error);
+        TS_ASSERT_THROWS(Channel::_from_integral(3),
+                         const std::runtime_error&);
         TS_ASSERT_THROWS_NOTHING(Channel::_from_integral_unchecked(3));
 
         better_enums::optional<Channel> maybe_channel =
@@ -225,7 +226,8 @@ class EnumTests : public CxxTest::TestSuite {
         TS_ASSERT_DIFFERS(Channel::_from_string("Green"), +Channel::Blue);
         TS_ASSERT_EQUALS(Channel::_from_string("Blue"), +Channel::Blue);
         TS_ASSERT_DIFFERS(Channel::_from_string("Blue"), +Channel::Green);
-        TS_ASSERT_THROWS(Channel::_from_string("green"), std::runtime_error);
+        TS_ASSERT_THROWS(Channel::_from_string("green"),
+                         const std::runtime_error&);
 
         better_enums::optional<Channel> maybe_channel =
             Channel::_from_string_nothrow("Green");
@@ -241,7 +243,8 @@ class EnumTests : public CxxTest::TestSuite {
                          +Channel::Blue);
         TS_ASSERT_DIFFERS(Channel::_from_string_nocase("blue"),
                           +Channel::Green);
-        TS_ASSERT_THROWS(Channel::_from_string_nocase("a"), std::runtime_error);
+        TS_ASSERT_THROWS(Channel::_from_string_nocase("a"),
+                         const std::runtime_error&);
 
         maybe_channel = Channel::_from_string_nocase_nothrow("green");
         TS_ASSERT(maybe_channel);
@@ -354,16 +357,19 @@ class EnumTests : public CxxTest::TestSuite {
         TS_ASSERT_EQUALS((+Channel::Red), Channel::_from_index(0));
         TS_ASSERT_EQUALS((+Channel::Green), Channel::_from_index(1));
         TS_ASSERT_EQUALS((+Channel::Blue), Channel::_from_index(2));
-        TS_ASSERT_THROWS(Channel::_from_index(42), std::runtime_error);
+        TS_ASSERT_THROWS(Channel::_from_index(42),
+                         const std::runtime_error&);
 
         TS_ASSERT_EQUALS((+Depth::HighColor), Depth::_from_index(0));
         TS_ASSERT_EQUALS((+Depth::TrueColor), Depth::_from_index(1));
-        TS_ASSERT_THROWS(Depth::_from_index(42), std::runtime_error);
+        TS_ASSERT_THROWS(Depth::_from_index(42),
+                         const std::runtime_error&);
 
         TS_ASSERT_EQUALS((+Compression::None), Compression::_from_index(0));
         TS_ASSERT_EQUALS((+Compression::Huffman), Compression::_from_index(1));
         TS_ASSERT_EQUALS((+Compression::Default), Compression::_from_index(2));
-        TS_ASSERT_THROWS(Compression::_from_index(42), std::runtime_error);
+        TS_ASSERT_THROWS(Compression::_from_index(42),
+                         const std::runtime_error&);
 	}
 
     void test_from_index_nothrow()
