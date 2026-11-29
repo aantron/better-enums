@@ -142,10 +142,10 @@ def to_html(text):
     return definitions
 
 def clean_text(text):
-    text = re.sub("<(?P<tag>[^> ]+)[^>]*>(.*?)</(?P=tag)>", "\g<2>", text)
-    text = re.sub("<(?P<tag>[^> ]+)[^>]*>(.*?)</(?P=tag)>", "\g<2>", text)
+    text = re.sub("<(?P<tag>[^> ]+)[^>]*>(.*?)</(?P=tag)>", r"\g<2>", text)
+    text = re.sub("<(?P<tag>[^> ]+)[^>]*>(.*?)</(?P=tag)>", r"\g<2>", text)
     text = re.sub("&mdash;", "-", text)
-    text = re.sub("\$cxx", "C++", text)
+    text = re.sub(r"\$cxx", "C++", text)
     return text
 
 class CxxRenderer(mistune.Renderer):
@@ -188,7 +188,7 @@ class CxxRenderer(mistune.Renderer):
         code = re.sub("</?em>", "", code)
 
         if lang == "comment":
-            code = re.sub("^(.)", "// \g<1>", code, flags = re.MULTILINE)
+            code = re.sub("^(.)", r"// \g<1>", code, flags = re.MULTILINE)
             code = re.sub("^$", "//", code, flags = re.MULTILINE)
             return self._join_paragraph() + code + "\n"
         else:

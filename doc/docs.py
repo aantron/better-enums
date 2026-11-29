@@ -99,7 +99,7 @@ def compose_page(relative_path, definitions):
 
     while True:
         new_text = scrub_comments(text)
-        new_text = re.sub("\$\$", "$$$$", new_text)
+        new_text = re.sub(r"\$\$", "$$$$", new_text)
         new_text = apply_template(new_text, definitions)
 
         if new_text == text:
