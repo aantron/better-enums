@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#! /usr/bin/env python
 
 # This file is based on script/make_macros.py and updated for Python3.
 
@@ -27,7 +27,7 @@
 #
 # 0. MACRO_FILE is the name of the external macro file. Make sure you put it
 #    somewhere in your include path.
-# 1. Run python3 make_macros.py 512 128 > MACRO_FILE
+# 1. Run python make_macros.py 512 128 > MACRO_FILE
 # 2. Build your code with an additional compiler flag:
 #    - for gcc and clang, -DBETTER_ENUMS_MACRO_FILE='<MACRO_FILE>'
 #    - for VC++, /DBETTER_ENUMS_MACRO_FILE='<MACRO_FILE>'

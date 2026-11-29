@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#! /usr/bin/env python
 
 # Reads mixed source/text markdown files and outputs HTML and/or C++ source.
 # Usage:

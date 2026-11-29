@@ -5,7 +5,7 @@ SOURCE_CXX := $(foreach md,$(SOURCE_MARKDOWN),$(call toexample,$(md)))
 
 .PHONY : html
 html :
-	python3 docs.py
+	python docs.py
 	@echo "See html/index.html"
 
 .PHONY : publish
@@ -19,14 +19,14 @@ prepare : examples web
 
 .PHONY : web
 web : examples
-	python3 docs.py --web
+	python docs.py --web
 
 .PHONY : examples
 examples : $(SOURCE_CXX)
 
 define EXAMPLE
 $(1) : $(2)
-	python3 transform.py --o-cxx $(1) $(2)
+	python transform.py --o-cxx $(1) $(2)
 endef
 
 $(foreach md,$(SOURCE_MARKDOWN), \
