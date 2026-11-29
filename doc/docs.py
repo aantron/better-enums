@@ -8,7 +8,11 @@ import transform
 import os
 import os.path
 import sys
-import urllib
+
+try:
+    import urllib.parse as urllib_parse
+except ImportError:
+    import urllib as urllib_parse
 
 TEMPLATE_DIRECTORY = "template"
 OUTPUT_DIRECTORY   = "html"
@@ -85,8 +89,8 @@ def compose_page(relative_path, definitions):
     definitions["canonical"] = canonical
     definitions["prefix"] = prefix
 
-    definitions["quoted_url"] = urllib.quote(definitions["canonical"], "")
-    definitions["quoted_title"] = urllib.quote(definitions["title"], "")
+    definitions["quoted_url"] = urllib_parse.quote(definitions["canonical"], "")
+    definitions["quoted_title"] = urllib_parse.quote(definitions["title"], "")
 
     if "class" not in definitions:
         definitions["class"] = ""
