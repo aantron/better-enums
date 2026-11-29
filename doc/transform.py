@@ -48,7 +48,7 @@ def pretty_print(text, prefix, start_with_prefix = True):
 
 def camel_case(text):
     components = re.split("[ -]+", text)
-    components = [s.capitalize() for s in components]
+    components = map(lambda s: s.capitalize(), components)
     result = "".join(components)
     result = "".join([c for c in result if c not in ",!:-$()?"])
     return result
