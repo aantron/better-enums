@@ -39,7 +39,9 @@ BETTER_ENUMS_DECLARE_STD_HASH(Channel)
 // Type properties.
 static_assert_1(std::is_class<Channel>());
 static_assert_1(std::is_standard_layout<Channel>());
-static_assert_1(std::is_literal_type<Channel>());
+
+constexpr Channel constexpr_channel = Channel::_from_integral(0);
+static_assert_1(constexpr_channel._to_integral() == 0);
 
 
 
