@@ -27,9 +27,9 @@ BETTER_ENUM(Namespaced, short, One, Two)
 
 
 
-// Using BETTER_ENUMS_HAVE_CONSTEXPR_ as a proxy for C++11 support. This should
+// Using BETTER_ENUMS_HAVE_CONSTEXPR as a proxy for C++11 support. This should
 // be changed to be more precise in the future.
-#ifdef BETTER_ENUMS_HAVE_CONSTEXPR_
+#ifdef BETTER_ENUMS_HAVE_CONSTEXPR
 
 BETTER_ENUMS_DECLARE_STD_HASH(Channel)
 
@@ -159,7 +159,7 @@ static_assert_1(same_string(Depth::_names()[0], "HighColor"));
 
 #endif // #ifdef BETTER_ENUMS_CONSTEXPR_TO_STRING
 
-#endif // #ifdef _ENUM_HAVE_CONSTEXPR
+#endif // #ifdef BETTER_ENUMS_HAVE_CONSTEXPR
 
 
 
@@ -168,7 +168,7 @@ class HashTests : public CxxTest::TestSuite {
   public:
     void test_same_values()
     {
-#ifdef _ENUM_HAVE_CONSTEXPR
+#ifdef BETTER_ENUMS_HAVE_CONSTEXPR
         TS_ASSERT_EQUALS(
             std::hash<Channel>().operator()(Channel::Red),
             std::hash<int>().operator()(0));
@@ -178,7 +178,7 @@ class HashTests : public CxxTest::TestSuite {
         TS_ASSERT_EQUALS(
             std::hash<Channel>().operator()(Channel::Blue),
             std::hash<int>().operator()(2));
-#endif // #ifdef _ENUM_HAVE_CONSTEXPR
+#endif // #ifdef BETTER_ENUMS_HAVE_CONSTEXPR
     }
 };
 
