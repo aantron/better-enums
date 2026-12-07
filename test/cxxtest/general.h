@@ -171,13 +171,13 @@ class HashTests : public CxxTest::TestSuite {
 #ifdef BETTER_ENUMS_HAVE_CONSTEXPR
         TS_ASSERT_EQUALS(
             std::hash<Channel>().operator()(Channel::Red),
-            std::hash<int>().operator()(0));
+            std::hash<std::size_t>().operator()(0));
         TS_ASSERT_EQUALS(
             std::hash<Channel>().operator()(Channel::Green),
-            std::hash<int>().operator()(1));
+            std::hash<std::size_t>().operator()(1));
         TS_ASSERT_EQUALS(
             std::hash<Channel>().operator()(Channel::Blue),
-            std::hash<int>().operator()(2));
+            std::hash<std::size_t>().operator()(2));
 #endif // #ifdef BETTER_ENUMS_HAVE_CONSTEXPR
     }
 };
