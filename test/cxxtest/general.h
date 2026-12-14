@@ -165,6 +165,21 @@ static_assert_1(same_string(Depth::_names()[0], "HighColor"));
 
 
 
+#ifdef BETTER_ENUMS_HAVE_CONSTEXPR
+
+namespace slow_enum_test {
+
+SLOW_ENUM(SlowEnum, short, One = 1, Two, Three)
+
+}
+
+static_assert_1((+slow_enum_test::SlowEnum::One)._to_string()[3] == '\0');
+static_assert_1(slow_enum_test::SlowEnum::_names()[0][0] == 'O');
+
+#endif // #ifdef BETTER_ENUMS_HAVE_CONSTEXPR
+
+
+
 // Run-time testing.
 class HashTests : public CxxTest::TestSuite {
   public:
@@ -180,6 +195,20 @@ class HashTests : public CxxTest::TestSuite {
         TS_ASSERT_EQUALS(
             std::hash<Channel>().operator()(Channel::Blue),
             std::hash<std::size_t>().operator()(2));
+#endif // #ifdef BETTER_ENUMS_HAVE_CONSTEXPR
+    }
+};
+
+class SlowEnumTests : public CxxTest::TestSuite {
+  public:
+    void test_mixed_comparisons()
+    {
+#ifdef BETTER_ENUMS_HAVE_CONSTEXPR
+        slow_enum_test::SlowEnum one = slow_enum_test::SlowEnum::One;
+
+        TS_ASSERT(one == +slow_enum_test::SlowEnum::One);
+        TS_ASSERT(+slow_enum_test::SlowEnum::One == one);
+        TS_ASSERT(one < +slow_enum_test::SlowEnum::Two);
 #endif // #ifdef BETTER_ENUMS_HAVE_CONSTEXPR
     }
 };
