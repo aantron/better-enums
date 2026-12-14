@@ -66,6 +66,32 @@ static_assert_1((std::is_same<decltype(Channel::Red), Channel::_enumerated>()));
 
 
 
+#if !defined(BETTER_ENUMS_STRICT_CONVERSION) && \
+    ((defined(__clang__) && __clang_major__ >= 10) || \
+     (!defined(__clang__) && defined(__GNUC__) && __GNUC__ >= 11) || \
+     (!defined(__clang__) && defined(_MSC_VER) && _MSC_VER >= 1920))
+
+namespace ranking_test {
+
+struct Short {};
+struct Int {};
+struct Double {};
+
+Short pick(short);
+Int pick(int);
+Double pick(double);
+
+}
+
+// Better Enums favor conversion to their underlying type.
+static_assert_1((std::is_same<
+    decltype(ranking_test::pick(Channel::_from_integral(0))),
+    ranking_test::Short>::value));
+
+#endif
+
+
+
 // Supported constructors.
 
 // Apparently, this isn't supported by Clang in Travis.
@@ -210,6 +236,25 @@ class SlowEnumTests : public CxxTest::TestSuite {
         TS_ASSERT(+slow_enum_test::SlowEnum::One == one);
         TS_ASSERT(one < +slow_enum_test::SlowEnum::Two);
 #endif // #ifdef BETTER_ENUMS_HAVE_CONSTEXPR
+    }
+};
+
+class ComparisonTests : public CxxTest::TestSuite {
+  public:
+    void test_raw_enumerators()
+    {
+        TS_ASSERT(Channel::Red == Channel::Red);
+        TS_ASSERT(Channel::Red != Channel::Green);
+        TS_ASSERT(Channel::Red < Channel::Green);
+    }
+
+    void test_arithmetic()
+    {
+#ifndef BETTER_ENUMS_STRICT_CONVERSION
+        Channel red = Channel::Red;
+        TS_ASSERT(red == 0);
+        TS_ASSERT(red < 1);
+#endif
     }
 };
 
