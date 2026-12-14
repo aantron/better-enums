@@ -42,6 +42,7 @@ static_assert_1(std::is_standard_layout<Channel>());
 
 constexpr Channel constexpr_channel = Channel::_from_integral(0);
 static_assert_1(constexpr_channel._to_integral() == 0);
+static_assert_1(Channel::_from_integral(0) == +Channel::Red);
 
 
 
@@ -255,6 +256,19 @@ class ComparisonTests : public CxxTest::TestSuite {
         TS_ASSERT(red == 0);
         TS_ASSERT(red < 1);
 #endif
+    }
+
+    void test_mixed_comparisons()
+    {
+        Channel red = Channel::Red;
+        test::Namespaced one = test::Namespaced::One;
+
+        TS_ASSERT(red == +Channel::Red);
+        TS_ASSERT(+Channel::Red == red);
+        TS_ASSERT(red < +Channel::Green);
+
+        TS_ASSERT(one == +test::Namespaced::One);
+        TS_ASSERT(+test::Namespaced::One == one);
     }
 };
 
