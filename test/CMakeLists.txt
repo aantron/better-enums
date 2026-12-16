@@ -228,3 +228,8 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES Clang)
 
     add_definitions("-Werror")
 endif()
+
+if(MSVC)
+    # C4800 is off by default on newer MSVC.
+    target_compile_options(cxxtest PRIVATE /we4800)
+endif()

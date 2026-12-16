@@ -16,6 +16,7 @@
 BETTER_ENUM(Channel, short, Red, Green, Blue)
 BETTER_ENUM(Depth, short, HighColor = 40, TrueColor = 20)
 BETTER_ENUM(Compression, short, None, Huffman, Default = Huffman)
+BETTER_ENUM(Boolean, bool, TrueValue = true, FalseValue = false)
 
 
 
@@ -713,6 +714,18 @@ class EnumTests : public CxxTest::TestSuite {
         assigned = better_enums::optional<Channel>();
         TS_ASSERT(!assigned.has_value());
 #endif
+    }
+
+    // https://github.com/aantron/better-enums/issues/34
+    void test_bool_underlying()
+    {
+        Boolean true_value = Boolean::TrueValue;
+        Boolean false_value = Boolean::FalseValue;
+
+        TS_ASSERT(true_value._to_integral());
+        TS_ASSERT(!false_value._to_integral());
+        TS_ASSERT(Boolean::_from_integral(true)._to_integral());
+        TS_ASSERT(!Boolean::_from_integral(false)._to_integral());
     }
 };
 

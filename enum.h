@@ -73,6 +73,13 @@
 #   define BETTER_ENUMS_IGNORE_UNNAMED_TYPE_TEMPLATE_ARGS_END
 #endif
 
+// MSVC: suppress C4800 on bool conversion in the generated constructor.
+#if defined(_MSC_VER)
+#   define BETTER_ENUMS_IGNORE_C4800 __pragma(warning(suppress: 4800))
+#else
+#   define BETTER_ENUMS_IGNORE_C4800
+#endif
+
 // Feature detection.
 
 #ifdef __GNUC__
@@ -836,6 +843,7 @@ class BETTER_ENUMS_CLASS_ATTRIBUTE Enum {                                      \
                                                                                \
     enum _enumerated SetUnderlyingType(Underlying) { __VA_ARGS__ };            \
                                                                                \
+    BETTER_ENUMS_IGNORE_C4800                                                  \
     BETTER_ENUMS_CONSTEXPR_ Enum(_enumerated value) : _value(value) { }        \
                                                                                \
     BETTER_ENUMS_COPY_CONSTRUCTOR(Enum)                                        \
