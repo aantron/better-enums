@@ -494,7 +494,9 @@ class EnumTests : public CxxTest::TestSuite {
 
         TS_ASSERT_EQUALS((+Compression::None)._to_index(), 0);
         TS_ASSERT_EQUALS((+Compression::Huffman)._to_index(), 1);
-//        TS_ASSERT_EQUALS((+Compression::Default)._to_index(), 2); // This won't pass as Compression::Huffman == Compression::Default
+        // Default has the same value as Huffman, so this returns the index of
+        // Huffman in the enum.
+        TS_ASSERT_EQUALS((+Compression::Default)._to_index(), 1);
     }
 
 	void test_from_index()
