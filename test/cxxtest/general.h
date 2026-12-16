@@ -27,9 +27,9 @@ BETTER_ENUM(Namespaced, short, One, Two)
 
 
 
-// Using BETTER_ENUMS_HAVE_CONSTEXPR_ as a proxy for C++11 support. This should
+// Using BETTER_ENUMS_HAVE_CONSTEXPR as a proxy for C++11 support. This should
 // be changed to be more precise in the future.
-#ifdef BETTER_ENUMS_HAVE_CONSTEXPR_
+#ifdef BETTER_ENUMS_HAVE_CONSTEXPR
 
 BETTER_ENUMS_DECLARE_STD_HASH(Channel)
 
@@ -39,7 +39,10 @@ BETTER_ENUMS_DECLARE_STD_HASH(Channel)
 // Type properties.
 static_assert_1(std::is_class<Channel>());
 static_assert_1(std::is_standard_layout<Channel>());
-static_assert_1(std::is_literal_type<Channel>());
+
+constexpr Channel constexpr_channel = Channel::_from_integral(0);
+static_assert_1(constexpr_channel._to_integral() == 0);
+static_assert_1(Channel::_from_integral(0) == Channel::Red);
 
 
 
@@ -61,6 +64,49 @@ static_assert_1(sizeof(Channel) == sizeof(short));
 static_assert_1(alignof(Channel) == alignof(short));
 
 static_assert_1((std::is_same<decltype(Channel::Red), Channel::_enumerated>()));
+
+
+
+// Traits.
+static_assert_1(better_enums::is_better_enum<Channel>::value);
+static_assert_1(better_enums::is_better_enum<test::Namespaced>::value);
+static_assert_1(better_enums::is_better_enum<const Channel>::value);
+static_assert_1(!better_enums::is_better_enum<int>::value);
+static_assert_1(!better_enums::is_better_enum<Channel::_enumerated>::value);
+static_assert_1(!better_enums::is_better_enum<Channel::_integral>::value);
+static_assert_1((std::is_same<
+    better_enums::is_better_enum<Channel>::value_type, bool>::value));
+static_assert_1((std::is_same<
+    better_enums::is_better_enum<Channel>::type,
+    better_enums::is_better_enum<Channel> >::value));
+static_assert_1(better_enums::is_better_enum<Channel>());
+static_assert_1(better_enums::is_better_enum<Channel>()());
+
+
+
+#if !defined(BETTER_ENUMS_STRICT_CONVERSION) && \
+    ((defined(__clang__) && __clang_major__ >= 10) || \
+     (!defined(__clang__) && defined(__GNUC__) && __GNUC__ >= 11) || \
+     (!defined(__clang__) && defined(_MSC_VER) && _MSC_VER >= 1920))
+
+namespace ranking_test {
+
+struct Short {};
+struct Int {};
+struct Double {};
+
+Short pick(short);
+Int pick(int);
+Double pick(double);
+
+}
+
+// Better Enums favor conversion to their underlying type.
+static_assert_1((std::is_same<
+    decltype(ranking_test::pick(Channel::_from_integral(0))),
+    ranking_test::Short>::value));
+
+#endif
 
 
 
@@ -159,7 +205,22 @@ static_assert_1(same_string(Depth::_names()[0], "HighColor"));
 
 #endif // #ifdef BETTER_ENUMS_CONSTEXPR_TO_STRING
 
-#endif // #ifdef _ENUM_HAVE_CONSTEXPR
+#endif // #ifdef BETTER_ENUMS_HAVE_CONSTEXPR
+
+
+
+#ifdef BETTER_ENUMS_HAVE_CONSTEXPR
+
+namespace slow_enum_test {
+
+SLOW_ENUM(SlowEnum, short, One = 1, Two, Three)
+
+}
+
+static_assert_1((+slow_enum_test::SlowEnum::One)._to_string()[3] == '\0');
+static_assert_1(slow_enum_test::SlowEnum::_names()[0][0] == 'O');
+
+#endif // #ifdef BETTER_ENUMS_HAVE_CONSTEXPR
 
 
 
@@ -168,17 +229,101 @@ class HashTests : public CxxTest::TestSuite {
   public:
     void test_same_values()
     {
-#ifdef _ENUM_HAVE_CONSTEXPR
+#ifdef BETTER_ENUMS_HAVE_CONSTEXPR
         TS_ASSERT_EQUALS(
             std::hash<Channel>().operator()(Channel::Red),
-            std::hash<int>().operator()(0));
+            std::hash<std::size_t>().operator()(0));
         TS_ASSERT_EQUALS(
             std::hash<Channel>().operator()(Channel::Green),
-            std::hash<int>().operator()(1));
+            std::hash<std::size_t>().operator()(1));
         TS_ASSERT_EQUALS(
             std::hash<Channel>().operator()(Channel::Blue),
-            std::hash<int>().operator()(2));
-#endif // #ifdef _ENUM_HAVE_CONSTEXPR
+            std::hash<std::size_t>().operator()(2));
+#endif // #ifdef BETTER_ENUMS_HAVE_CONSTEXPR
+    }
+};
+
+class TraitsTests : public CxxTest::TestSuite {
+  public:
+    void test_is_better_enum()
+    {
+        TS_ASSERT(better_enums::is_better_enum<Channel>::value);
+        TS_ASSERT(better_enums::is_better_enum<test::Namespaced>::value);
+        TS_ASSERT(better_enums::is_better_enum<const Channel>::value);
+        TS_ASSERT(!better_enums::is_better_enum<int>::value);
+        TS_ASSERT(!better_enums::is_better_enum<Channel::_enumerated>::value);
+        TS_ASSERT(!better_enums::is_better_enum<Channel::_integral>::value);
+
+        better_enums::is_better_enum<Channel> channel_trait;
+        better_enums::is_better_enum<int> int_trait;
+
+        TS_ASSERT(channel_trait);
+        TS_ASSERT(channel_trait());
+        TS_ASSERT(!int_trait);
+        TS_ASSERT(!int_trait());
+        TS_ASSERT(better_enums::is_better_enum<Channel>::type::value);
+    }
+};
+
+class SlowEnumTests : public CxxTest::TestSuite {
+  public:
+    void test_mixed_comparisons()
+    {
+#ifdef BETTER_ENUMS_HAVE_CONSTEXPR
+        slow_enum_test::SlowEnum one = slow_enum_test::SlowEnum::One;
+
+        TS_ASSERT(one == slow_enum_test::SlowEnum::One);
+        TS_ASSERT(slow_enum_test::SlowEnum::One == one);
+        TS_ASSERT(one < slow_enum_test::SlowEnum::Two);
+#endif // #ifdef BETTER_ENUMS_HAVE_CONSTEXPR
+    }
+};
+
+class ComparisonTests : public CxxTest::TestSuite {
+  public:
+    void test_raw_enumerators()
+    {
+        TS_ASSERT(Channel::Red == Channel::Red);
+        TS_ASSERT(Channel::Red != Channel::Green);
+        TS_ASSERT(Channel::Red < Channel::Green);
+    }
+
+    void test_arithmetic()
+    {
+#ifndef BETTER_ENUMS_STRICT_CONVERSION
+        Channel red = Channel::Red;
+        TS_ASSERT(red == 0);
+        TS_ASSERT(red < 1);
+#endif
+    }
+
+    void test_mixed_comparisons()
+    {
+        Channel red = Channel::Red;
+        Channel green = Channel::Green;
+        Depth high = Depth::HighColor;
+        test::Namespaced one = test::Namespaced::One;
+
+        TS_ASSERT(red == Channel::Red);
+        TS_ASSERT(Channel::Red == red);
+        TS_ASSERT(red != Channel::Green);
+        TS_ASSERT(Channel::Green != red);
+
+        TS_ASSERT(red < Channel::Green);
+        TS_ASSERT(Channel::Green < Channel::Blue);
+        TS_ASSERT(red <= Channel::Red);
+        TS_ASSERT(Channel::Red <= red);
+        TS_ASSERT(Channel::Blue > Channel::Green);
+        TS_ASSERT(green > red);
+        TS_ASSERT(Channel::Blue >= Channel::Blue);
+        TS_ASSERT(red >= Channel::Red);
+
+        TS_ASSERT(high == Depth::HighColor);
+        TS_ASSERT(Depth::HighColor == high);
+        TS_ASSERT(Depth::TrueColor != high);
+
+        TS_ASSERT(one == test::Namespaced::One);
+        TS_ASSERT(test::Namespaced::Two != one);
     }
 };
 
@@ -200,7 +345,8 @@ class EnumTests : public CxxTest::TestSuite {
         TS_ASSERT_EQUALS(Channel::_from_integral_unchecked(1), +Channel::Green);
         TS_ASSERT_DIFFERS(Channel::_from_integral_unchecked(1), +Channel::Blue);
 
-        TS_ASSERT_THROWS(Channel::_from_integral(3), std::runtime_error);
+        TS_ASSERT_THROWS(Channel::_from_integral(3),
+                         const std::runtime_error&);
         TS_ASSERT_THROWS_NOTHING(Channel::_from_integral_unchecked(3));
 
         better_enums::optional<Channel> maybe_channel =
@@ -225,7 +371,8 @@ class EnumTests : public CxxTest::TestSuite {
         TS_ASSERT_DIFFERS(Channel::_from_string("Green"), +Channel::Blue);
         TS_ASSERT_EQUALS(Channel::_from_string("Blue"), +Channel::Blue);
         TS_ASSERT_DIFFERS(Channel::_from_string("Blue"), +Channel::Green);
-        TS_ASSERT_THROWS(Channel::_from_string("green"), std::runtime_error);
+        TS_ASSERT_THROWS(Channel::_from_string("green"),
+                         const std::runtime_error&);
 
         better_enums::optional<Channel> maybe_channel =
             Channel::_from_string_nothrow("Green");
@@ -241,7 +388,8 @@ class EnumTests : public CxxTest::TestSuite {
                          +Channel::Blue);
         TS_ASSERT_DIFFERS(Channel::_from_string_nocase("blue"),
                           +Channel::Green);
-        TS_ASSERT_THROWS(Channel::_from_string_nocase("a"), std::runtime_error);
+        TS_ASSERT_THROWS(Channel::_from_string_nocase("a"),
+                         const std::runtime_error&);
 
         maybe_channel = Channel::_from_string_nocase_nothrow("green");
         TS_ASSERT(maybe_channel);
@@ -354,16 +502,19 @@ class EnumTests : public CxxTest::TestSuite {
         TS_ASSERT_EQUALS((+Channel::Red), Channel::_from_index(0));
         TS_ASSERT_EQUALS((+Channel::Green), Channel::_from_index(1));
         TS_ASSERT_EQUALS((+Channel::Blue), Channel::_from_index(2));
-        TS_ASSERT_THROWS(Channel::_from_index(42), std::runtime_error);
+        TS_ASSERT_THROWS(Channel::_from_index(42),
+                         const std::runtime_error&);
 
         TS_ASSERT_EQUALS((+Depth::HighColor), Depth::_from_index(0));
         TS_ASSERT_EQUALS((+Depth::TrueColor), Depth::_from_index(1));
-        TS_ASSERT_THROWS(Depth::_from_index(42), std::runtime_error);
+        TS_ASSERT_THROWS(Depth::_from_index(42),
+                         const std::runtime_error&);
 
         TS_ASSERT_EQUALS((+Compression::None), Compression::_from_index(0));
         TS_ASSERT_EQUALS((+Compression::Huffman), Compression::_from_index(1));
         TS_ASSERT_EQUALS((+Compression::Default), Compression::_from_index(2));
-        TS_ASSERT_THROWS(Compression::_from_index(42), std::runtime_error);
+        TS_ASSERT_THROWS(Compression::_from_index(42),
+                         const std::runtime_error&);
 	}
 
     void test_from_index_nothrow()

@@ -2,6 +2,7 @@
 *.obj
 *.exe
 scratch/
+w/
 doc/html/
 doc-publish/
 test/cxxtest/*.cc
