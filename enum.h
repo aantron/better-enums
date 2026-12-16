@@ -605,11 +605,19 @@ BETTER_ENUMS_IGNORE_UNNAMED_TYPE_TEMPLATE_ARGS_END
 
 template <typename Element>
 struct _iterable {
+    typedef Element         value_type;
     typedef const Element*  iterator;
+    typedef const Element*  const_iterator;
 
     BETTER_ENUMS_CONSTEXPR_ iterator begin() const { return iterator(_array); }
     BETTER_ENUMS_CONSTEXPR_ iterator end() const
         { return iterator(_array + _size); }
+
+    BETTER_ENUMS_CONSTEXPR_ const_iterator cbegin() const
+        { return const_iterator(_array); }
+    BETTER_ENUMS_CONSTEXPR_ const_iterator cend() const
+        { return const_iterator(_array + _size); }
+
     BETTER_ENUMS_CONSTEXPR_ std::size_t size() const { return _size; }
     BETTER_ENUMS_CONSTEXPR_ const Element& operator [](std::size_t index) const
         { return _array[index]; }

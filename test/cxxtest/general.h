@@ -175,6 +175,19 @@ static_assert_1(*Channel::_values().begin() == +Channel::Red);
 static_assert_1(*(Channel::_values().end() - 1) == +Channel::Blue);
 static_assert_1(Channel::_values()[1] == +Channel::Green);
 
+static_assert_1((std::is_same<
+    Channel::_value_iterable::value_type, Channel>()));
+static_assert_1((std::is_same<
+    Channel::_value_iterable::const_iterator,
+    Channel::_value_iterator>()));
+static_assert_1((std::is_same<
+    Channel::_name_iterable::value_type, const char*>()));
+static_assert_1((std::is_same<
+    Channel::_name_iterable::const_iterator,
+    Channel::_name_iterator>()));
+static_assert_1(*Channel::_values().cbegin() == +Channel::Red);
+static_assert_1(*(Channel::_values().cend() - 1) == +Channel::Blue);
+
 namespace name_clash_test {
 
 struct Foo {};
@@ -467,6 +480,14 @@ class EnumTests : public CxxTest::TestSuite {
 
         ++value_iterator;
         TS_ASSERT_EQUALS(value_iterator, Channel::_values().end());
+
+        const Channel::_value_iterable  values = Channel::_values();
+        const Channel::_value_iterable::const_iterator const_iterator =
+            values.cbegin();
+        TS_ASSERT_EQUALS(values.cbegin(), values.begin());
+        TS_ASSERT_EQUALS(values.cend(), values.end());
+        TS_ASSERT_EQUALS(*const_iterator, +Channel::Red);
+        TS_ASSERT_EQUALS(*(values.cend() - 1), +Channel::Blue);
     }
 
     void test_name_iterable()
@@ -475,6 +496,14 @@ class EnumTests : public CxxTest::TestSuite {
         TS_ASSERT_EQUALS(strcmp(*Channel::_names().begin(), "Red"), 0);
         TS_ASSERT_EQUALS(strcmp(Channel::_names()[0], "Red"), 0);
         TS_ASSERT_EQUALS(strcmp(Depth::_names()[0], "HighColor"), 0);
+
+        const Channel::_name_iterable   names = Channel::_names();
+        const Channel::_name_iterable::const_iterator const_iterator =
+            names.cbegin();
+        TS_ASSERT_EQUALS(names.cbegin(), names.begin());
+        TS_ASSERT_EQUALS(names.cend(), names.end());
+        TS_ASSERT_EQUALS(strcmp(*const_iterator, "Red"), 0);
+        TS_ASSERT_EQUALS(strcmp(*(names.cend() - 1), "Blue"), 0);
 
         Channel::_name_iterator     name_iterator = Channel::_names().begin();
         TS_ASSERT_EQUALS(strcmp(*name_iterator, "Red"), 0);

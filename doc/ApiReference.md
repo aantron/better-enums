@@ -173,11 +173,10 @@ provided for use in $cxx98 constant expressions.
 
 #### <em>typedef _value_iterable</em>
 
-Type of object that permits iteration over the constants. Has at least
-`constexpr` `begin()`, `end()`, and `size()` methods, and `constexpr`
-`operator[]`. Iteration visits each *declared* constant, even if multiple
-constants have the same value, and visits them in order of declaration. See
-usage examples under [`_values`](#_values).
+Type of object that permits iteration over the constants. Has at least 
+`constexpr` `begin()`, `end()`, `cbegin()`, `cend()`, and `size()` methods, and
+`constexpr` `operator[]`. Iteration visits each *declared* constant, even if
+multiple constants have the same value, and visits them in order of  eclaration. See usage examples under [`_values`](#_values).
 
 #### <em>typedef _value_iterator</em>
 
@@ -275,10 +274,10 @@ string as `"Enum"`.
 #### <em>typedef _name_iterable</em>
 
 Type of object that permits iteration over names of declared constants. Has at
-least `constexpr` `begin()`, `end()`, and `size()` methods. `operator[]` is also
-available, but is `constexpr` if and only if [`_to_string`](#_to_string) is
-`constexpr`. Iteration visits constants in order of declaration. See usage
-example under [`_names`](#_names).
+least `constexpr` `begin()`, `end()`, `cbegin()`, `cend()`, and `size()` 
+methods. `operator[]` is also available, but is `constexpr` if and only if
+[`_to_string`](#_to_string) is `constexpr`. Iteration visits constants in order
+of declaration. See usage example under [`_names`](#_names).
 
 #### <em>typedef _name_iterator</em>
 
