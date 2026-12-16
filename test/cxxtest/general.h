@@ -52,14 +52,7 @@ static_assert_1(std::is_integral<Channel::_integral>());
 static_assert_1(std::is_enum<Channel::_enumerated>());
 
 static_assert_1((std::is_same<short, Channel::_integral>()));
-// Temporarily disabled due to outdated libraries in Travis.
-// static_assert_1((std::is_same<
-//     short, std::underlying_type<Channel::_enumerated>::type>()));
-
 static_assert_1(!(std::is_same<int, Channel::_integral>()));
-// Temporarily disabled due to outdated libraries in Travis.
-// static_assert_1(!(std::is_same<
-//     int, std::underlying_type<Channel::_enumerated>::type>()));
 
 static_assert_1(sizeof(Channel) == sizeof(short));
 static_assert_1(alignof(Channel) == alignof(short));
@@ -112,11 +105,6 @@ static_assert_1((std::is_same<
 
 
 // Supported constructors.
-
-// Apparently, this isn't supported by Clang in Travis.
-// #ifdef __clang__
-// static_assert_1(std::is_trivially_copyable<Channel>());
-// #endif
 
 static_assert_1((std::is_constructible<Channel, Channel::_enumerated>()));
 // "Passes" by causing a compilation error.
