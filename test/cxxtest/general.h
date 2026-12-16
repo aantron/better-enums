@@ -42,7 +42,7 @@ static_assert_1(std::is_standard_layout<Channel>());
 
 constexpr Channel constexpr_channel = Channel::_from_integral(0);
 static_assert_1(constexpr_channel._to_integral() == 0);
-static_assert_1(Channel::_from_integral(0) == +Channel::Red);
+static_assert_1(Channel::_from_integral(0) == Channel::Red);
 
 
 
@@ -64,6 +64,23 @@ static_assert_1(sizeof(Channel) == sizeof(short));
 static_assert_1(alignof(Channel) == alignof(short));
 
 static_assert_1((std::is_same<decltype(Channel::Red), Channel::_enumerated>()));
+
+
+
+// Traits.
+static_assert_1(better_enums::is_better_enum<Channel>::value);
+static_assert_1(better_enums::is_better_enum<test::Namespaced>::value);
+static_assert_1(better_enums::is_better_enum<const Channel>::value);
+static_assert_1(!better_enums::is_better_enum<int>::value);
+static_assert_1(!better_enums::is_better_enum<Channel::_enumerated>::value);
+static_assert_1(!better_enums::is_better_enum<Channel::_integral>::value);
+static_assert_1((std::is_same<
+    better_enums::is_better_enum<Channel>::value_type, bool>::value));
+static_assert_1((std::is_same<
+    better_enums::is_better_enum<Channel>::type,
+    better_enums::is_better_enum<Channel> >::value));
+static_assert_1(better_enums::is_better_enum<Channel>());
+static_assert_1(better_enums::is_better_enum<Channel>()());
 
 
 
@@ -226,6 +243,28 @@ class HashTests : public CxxTest::TestSuite {
     }
 };
 
+class TraitsTests : public CxxTest::TestSuite {
+  public:
+    void test_is_better_enum()
+    {
+        TS_ASSERT(better_enums::is_better_enum<Channel>::value);
+        TS_ASSERT(better_enums::is_better_enum<test::Namespaced>::value);
+        TS_ASSERT(better_enums::is_better_enum<const Channel>::value);
+        TS_ASSERT(!better_enums::is_better_enum<int>::value);
+        TS_ASSERT(!better_enums::is_better_enum<Channel::_enumerated>::value);
+        TS_ASSERT(!better_enums::is_better_enum<Channel::_integral>::value);
+
+        better_enums::is_better_enum<Channel> channel_trait;
+        better_enums::is_better_enum<int> int_trait;
+
+        TS_ASSERT(channel_trait);
+        TS_ASSERT(channel_trait());
+        TS_ASSERT(!int_trait);
+        TS_ASSERT(!int_trait());
+        TS_ASSERT(better_enums::is_better_enum<Channel>::type::value);
+    }
+};
+
 class SlowEnumTests : public CxxTest::TestSuite {
   public:
     void test_mixed_comparisons()
@@ -233,9 +272,9 @@ class SlowEnumTests : public CxxTest::TestSuite {
 #ifdef BETTER_ENUMS_HAVE_CONSTEXPR
         slow_enum_test::SlowEnum one = slow_enum_test::SlowEnum::One;
 
-        TS_ASSERT(one == +slow_enum_test::SlowEnum::One);
-        TS_ASSERT(+slow_enum_test::SlowEnum::One == one);
-        TS_ASSERT(one < +slow_enum_test::SlowEnum::Two);
+        TS_ASSERT(one == slow_enum_test::SlowEnum::One);
+        TS_ASSERT(slow_enum_test::SlowEnum::One == one);
+        TS_ASSERT(one < slow_enum_test::SlowEnum::Two);
 #endif // #ifdef BETTER_ENUMS_HAVE_CONSTEXPR
     }
 };
@@ -261,14 +300,30 @@ class ComparisonTests : public CxxTest::TestSuite {
     void test_mixed_comparisons()
     {
         Channel red = Channel::Red;
+        Channel green = Channel::Green;
+        Depth high = Depth::HighColor;
         test::Namespaced one = test::Namespaced::One;
 
-        TS_ASSERT(red == +Channel::Red);
-        TS_ASSERT(+Channel::Red == red);
-        TS_ASSERT(red < +Channel::Green);
+        TS_ASSERT(red == Channel::Red);
+        TS_ASSERT(Channel::Red == red);
+        TS_ASSERT(red != Channel::Green);
+        TS_ASSERT(Channel::Green != red);
 
-        TS_ASSERT(one == +test::Namespaced::One);
-        TS_ASSERT(+test::Namespaced::One == one);
+        TS_ASSERT(red < Channel::Green);
+        TS_ASSERT(Channel::Green < Channel::Blue);
+        TS_ASSERT(red <= Channel::Red);
+        TS_ASSERT(Channel::Red <= red);
+        TS_ASSERT(Channel::Blue > Channel::Green);
+        TS_ASSERT(green > red);
+        TS_ASSERT(Channel::Blue >= Channel::Blue);
+        TS_ASSERT(red >= Channel::Red);
+
+        TS_ASSERT(high == Depth::HighColor);
+        TS_ASSERT(Depth::HighColor == high);
+        TS_ASSERT(Depth::TrueColor != high);
+
+        TS_ASSERT(one == test::Namespaced::One);
+        TS_ASSERT(test::Namespaced::Two != one);
     }
 };
 

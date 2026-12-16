@@ -81,11 +81,11 @@ following [these instructions][extend]. Ultimately, the number of constants is
 limited by your compiler's maximum macro argument count.
 
 3. In some cases, it is necessary to prefix constants such as `Channel::Red` with a
-`+` to explicitly promote them to type `Channel`. For example, if you are doing
-a comparison:
+`+` to explicitly promote them to type `Channel`. For example, to call a member
+function on a literal:
 
     ```c++
-    channel == +Channel::Red
+    (+Channel::Red)._to_string()
     ```
 
 4. On msvc, you may need to enable [warning C4062][C4062] to get `switch` case exhaustiveness checking.

@@ -58,6 +58,21 @@
 #   define BETTER_ENUMS_IGNORE_ATTRIBUTES_END
 #endif
 
+// Clang warns when unnamed enum types are deduced into template arguments,
+// which is spurious for our templates.
+#ifdef __clang__
+#   define BETTER_ENUMS_IGNORE_UNNAMED_TYPE_TEMPLATE_ARGS_HEADER \
+        _Pragma("clang diagnostic push")
+#   define BETTER_ENUMS_IGNORE_UNNAMED_TYPE_TEMPLATE_ARGS_BEGIN \
+        _Pragma("clang diagnostic ignored \"-Wunnamed-type-template-args\"")
+#   define BETTER_ENUMS_IGNORE_UNNAMED_TYPE_TEMPLATE_ARGS_END \
+        _Pragma("clang diagnostic pop")
+#else
+#   define BETTER_ENUMS_IGNORE_UNNAMED_TYPE_TEMPLATE_ARGS_HEADER
+#   define BETTER_ENUMS_IGNORE_UNNAMED_TYPE_TEMPLATE_ARGS_BEGIN
+#   define BETTER_ENUMS_IGNORE_UNNAMED_TYPE_TEMPLATE_ARGS_END
+#endif
+
 // Feature detection.
 
 #ifdef __GNUC__
@@ -309,6 +324,36 @@
 
 namespace better_enums {
 
+// Type trait.
+
+BETTER_ENUMS_IGNORE_UNNAMED_TYPE_TEMPLATE_ARGS_HEADER
+BETTER_ENUMS_IGNORE_UNNAMED_TYPE_TEMPLATE_ARGS_BEGIN
+
+// A type guaranteed to be bigger than char on all compilers.
+struct _bigger_than_char {
+    char _dummy[2];
+};
+
+template <typename T>
+struct is_better_enum {
+    typedef bool value_type;
+    typedef is_better_enum type;
+
+    template <typename U>
+    static char _test(typename U::_enumerated*);
+
+    template <typename U>
+    static _bigger_than_char _test(...);
+
+    enum { value = sizeof(_test<T>(0)) == 1 };
+
+    BETTER_ENUMS_CONSTEXPR_ operator bool() const { return value; }
+    BETTER_ENUMS_CONSTEXPR_ bool operator()() const { return value; }
+};
+
+BETTER_ENUMS_IGNORE_UNNAMED_TYPE_TEMPLATE_ARGS_END
+
+
 
 // Optional type.
 
@@ -423,6 +468,110 @@ struct _eat_assign {
   private:
     EnumType    _value;
 };
+
+
+
+// Comparison operator support.
+
+BETTER_ENUMS_IGNORE_UNNAMED_TYPE_TEMPLATE_ARGS_HEADER
+BETTER_ENUMS_IGNORE_UNNAMED_TYPE_TEMPLATE_ARGS_BEGIN
+
+// C++98-compatible enable_if.
+template <bool Condition, typename T = void>
+struct _enable_if { };
+template <typename T>
+struct _enable_if<true, T> { typedef T type; };
+
+// C++98-compatible declval.
+template <typename T>
+const T& _declval();
+
+// C++98-compatible, reduced is_convertible.
+template <typename From, typename To>
+struct _is_convertible {
+    static char _test(To);
+    static _bigger_than_char _test(...);
+
+    enum { value = sizeof(_test(_declval<From>())) == 1 };
+};
+
+// Checks that Enum is a Better Enum, and Other is implicitly convertible to
+// that Better Enum.
+template <typename Enum, typename Other,
+          bool is_better_enum_ = is_better_enum<Enum>::value>
+struct _is_comparison_side {
+    enum { value = false };
+};
+
+template <typename Enum, typename Other>
+struct _is_comparison_side<Enum, Other, true> {
+    enum {
+        value =
+            !is_better_enum<Other>::value &&
+            _is_convertible<Other, Enum>::value
+    };
+};
+
+// Checks that exactly one side is a Better Enum.
+template <typename A, typename B>
+struct _is_comparison {
+    enum {
+        value =
+            _is_comparison_side<A, B>::value ||
+            _is_comparison_side<B, A>::value
+    };
+};
+
+// Copy-initialization through existing conversions; adds no new conversions.
+template <typename Enum, typename T>
+BETTER_ENUMS_CONSTEXPR_ inline Enum _to_enum(const T &value)
+{
+    return value;
+}
+
+// Mixed comparisons. These are defined at namespace scope with type parameters
+// and use SFINAE to be applicable only when one side is exactly a Better Enum.
+// Declaring these inside each Better Enum with one side anchored to the Better
+// Enum type allows the argument to be _enumerated, since it is implicitly
+// convertible to Better Enum, which leads to ambiguity in overload resolution.
+
+#define BETTER_ENUMS_COMPARISON_OPERATOR(name, op)                             \
+    template <typename Enum, typename B>                                       \
+    BETTER_ENUMS_CONSTEXPR_ inline                                             \
+    typename _enable_if<is_better_enum<Enum>::value, bool>::type               \
+    _##name(const Enum &a, const B &b)                                         \
+    { return a._to_integral() op _to_enum<Enum>(b)._to_integral(); }           \
+                                                                               \
+    template <typename A, typename Enum>                                       \
+    BETTER_ENUMS_CONSTEXPR_ inline                                             \
+    typename _enable_if<is_better_enum<Enum>::value, bool>::type               \
+    _##name(const A &a, const Enum &b)                                         \
+    { return _to_enum<Enum>(a)._to_integral() op b._to_integral(); }           \
+                                                                               \
+    template <typename A, typename B>                                          \
+    BETTER_ENUMS_UNUSED BETTER_ENUMS_CONSTEXPR_ inline                         \
+    typename _enable_if<_is_comparison<A, B>::value, bool>::type               \
+    operator op(const A &a, const B &b)                                        \
+    { return _##name(a, b); }
+
+BETTER_ENUMS_IGNORE_ATTRIBUTES_HEADER
+BETTER_ENUMS_IGNORE_ATTRIBUTES_BEGIN
+BETTER_ENUMS_COMPARISON_OPERATOR(equal, ==)
+BETTER_ENUMS_COMPARISON_OPERATOR(not_equal, !=)
+BETTER_ENUMS_COMPARISON_OPERATOR(less, <)
+BETTER_ENUMS_COMPARISON_OPERATOR(less_equal, <=)
+BETTER_ENUMS_COMPARISON_OPERATOR(greater, >)
+BETTER_ENUMS_COMPARISON_OPERATOR(greater_equal, >=)
+BETTER_ENUMS_IGNORE_ATTRIBUTES_END
+BETTER_ENUMS_IGNORE_UNNAMED_TYPE_TEMPLATE_ARGS_END
+
+#define BETTER_ENUMS_USING_COMPARISONS                                         \
+    using ::better_enums::operator==;                                          \
+    using ::better_enums::operator!=;                                          \
+    using ::better_enums::operator<;                                           \
+    using ::better_enums::operator<=;                                          \
+    using ::better_enums::operator>;                                           \
+    using ::better_enums::operator>=;
 
 
 
@@ -1200,7 +1349,8 @@ operator >>(std::basic_istream<Char, Traits>& stream, Enum &value)             \
         BETTER_ENUMS_DEFAULT_DECLARE_INITIALIZE,                               \
         BETTER_ENUMS_DEFAULT_DEFINE_INITIALIZE,                                \
         BETTER_ENUMS_DEFAULT_CALL_INITIALIZE,                                  \
-        Enum, Underlying, __VA_ARGS__))
+        Enum, Underlying, __VA_ARGS__))                                        \
+    BETTER_ENUMS_USING_COMPARISONS
 
 #define SLOW_ENUM(Enum, Underlying, ...)                                       \
     BETTER_ENUMS_ID(BETTER_ENUMS_TYPE(                                         \
@@ -1212,7 +1362,8 @@ operator >>(std::basic_istream<Char, Traits>& stream, Enum &value)             \
         BETTER_ENUMS_DECLARE_EMPTY_INITIALIZE,                                 \
         BETTER_ENUMS_DO_NOT_DEFINE_INITIALIZE,                                 \
         BETTER_ENUMS_DO_NOT_CALL_INITIALIZE,                                   \
-        Enum, Underlying, __VA_ARGS__))
+        Enum, Underlying, __VA_ARGS__))                                        \
+    BETTER_ENUMS_USING_COMPARISONS
 
 #else
 
@@ -1226,7 +1377,8 @@ operator >>(std::basic_istream<Char, Traits>& stream, Enum &value)             \
         BETTER_ENUMS_DO_DECLARE_INITIALIZE,                                    \
         BETTER_ENUMS_DO_DEFINE_INITIALIZE,                                     \
         BETTER_ENUMS_DO_CALL_INITIALIZE,                                       \
-        Enum, Underlying, __VA_ARGS__))
+        Enum, Underlying, __VA_ARGS__))                                        \
+    BETTER_ENUMS_USING_COMPARISONS
 
 #endif
 
