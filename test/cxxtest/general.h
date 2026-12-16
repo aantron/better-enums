@@ -577,6 +577,26 @@ class EnumTests : public CxxTest::TestSuite {
 	}
 };
 
+class SwitchTests : public CxxTest::TestSuite {
+  public:
+    void test_strict_switch()
+    {
+#if defined(BETTER_ENUMS_STRICT_CONVERSION) && \
+    defined(BETTER_ENUMS_HAVE_CONSTEXPR)
+        Channel channel = Channel::Green;
+        int result = 0;
+
+        switch (channel) {
+            case +Channel::Red:   result = 1; break;
+            case +Channel::Green: result = 2; break;
+            case +Channel::Blue:  result = 3; break;
+        }
+
+        TS_ASSERT_EQUALS(result, 2);
+#endif
+    }
+};
+
 
 
 BETTER_ENUM(InternalNameCollisions, int,
