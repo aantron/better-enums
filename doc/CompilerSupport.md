@@ -1,10 +1,11 @@
 ## Compiler support
 
-Better Enums aims to support all major compilers. It is known to work on:
+Better Enums aims to support all major compilers down to some fairly old 
+versions. It is known to work on:
 
-  - clang 3.3 to 3.9
-  - gcc 4.3 to 5.3
-  - Visual C++ 2008 to 2015.
+  - clang 3.3+
+  - gcc 4.3+
+  - Visual C++ 2008+.
 
 The library can be used with any compiler that supports either $cxx11, or $cxx98
 with the `__VA_ARGS__` extension. This includes every version of gcc and clang I
@@ -14,7 +15,9 @@ To ensure that nothing is broken, every release of Better Enums is
 [tested]($repo/tree/master/test) in multiple configuratins on the compilers
 listed above. Testing includes the code in the tutorials, the unit tests, and a
 multiple translation unit linking test. The full list of tested compilers and
-configurations is given at [the end of this page](#TestedConfigurations).
+configurations can be seen in the project's
+[GitHub Actions](https://github.com/aantron/better-enums/actions) and
+[AppVeyor](https://ci.appveyor.com/project/aantron/better-enums) setups.
 
 ### Compile-time reflection configurations
 
@@ -67,63 +70,6 @@ option to your compiler, or you can force $cxx98 mode by defining
 If you are using a compiler for which Better Enums makes the wrong choice,
 please [let me know](${prefix}Contact.html). I will fix it and you won't have to
 define these macros anymore.
-
-### Tested configurations
-
-~~~comment
-vc2015 /EHsc
-vc2015 /EHsc /DBETTER_ENUMS_STRICT_CONVERSION
-vc2013 /EHsc
-vc2013 /EHsc /DBETTER_ENUMS_STRICT_CONVERSION
-vc2012 /EHsc
-vc2010 /EHsc
-vc2008 /EHsc
-clang++39 -std=c++11
-clang++39 -std=c++11 -DBETTER_ENUMS_STRICT_CONVERSION
-clang++39 -std=c++11 -DBETTER_ENUMS_CONSTEXPR_TO_STRING
-clang++39 -std=c++98
-clang++38 -std=c++11
-clang++38 -std=c++11 -DBETTER_ENUMS_STRICT_CONVERSION
-clang++38 -std=c++11 -DBETTER_ENUMS_CONSTEXPR_TO_STRING
-clang++38 -std=c++98
-clang++37 -std=c++11
-clang++37 -std=c++11 -DBETTER_ENUMS_STRICT_CONVERSION
-clang++37 -std=c++11 -DBETTER_ENUMS_CONSTEXPR_TO_STRING
-clang++37 -std=c++98
-clang++36 -std=c++11
-clang++36 -std=c++11 -DBETTER_ENUMS_STRICT_CONVERSION
-clang++36 -std=c++11 -DBETTER_ENUMS_CONSTEXPR_TO_STRING
-clang++36 -std=c++98
-clang++35 -std=c++11
-clang++35 -std=c++11 -DBETTER_ENUMS_STRICT_CONVERSION
-clang++35 -std=c++11 -DBETTER_ENUMS_CONSTEXPR_TO_STRING
-clang++35 -std=c++98
-clang++34 -std=c++11
-clang++34 -std=c++11 -DBETTER_ENUMS_STRICT_CONVERSION
-clang++34 -std=c++11 -DBETTER_ENUMS_CONSTEXPR_TO_STRING
-clang++34 -std=c++98
-clang++33 -std=c++98
-g++53 -std=c++11
-g++53 -std=c++11 -DBETTER_ENUMS_STRICT_CONVERSION
-g++53 -std=c++11 -DBETTER_ENUMS_CONSTEXPR_TO_STRING
-g++53 -std=c++98
-g++49 -std=c++11
-g++49 -std=c++11 -DBETTER_ENUMS_STRICT_CONVERSION
-g++49 -std=c++11 -DBETTER_ENUMS_CONSTEXPR_TO_STRING
-g++49 -std=c++98
-g++48 -std=c++11
-g++48 -std=c++11 -DBETTER_ENUMS_STRICT_CONVERSION
-g++48 -std=c++11 -DBETTER_ENUMS_CONSTEXPR_TO_STRING
-g++48 -std=c++98
-g++47 -std=c++11
-g++47 -std=c++11 -DBETTER_ENUMS_STRICT_CONVERSION
-g++47 -std=c++11 -DBETTER_ENUMS_CONSTEXPR_TO_STRING
-g++47 -std=c++98
-g++46 -std=c++98
-g++45 -std=c++98
-g++44 -std=c++98
-g++43 -std=c++98
-~~~
 
 %% description =
 Better Enums compiler support, compatibility, feature detection, and automated

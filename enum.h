@@ -485,8 +485,8 @@ continue_with(T, U value) { return value; }
 
 // Values array declaration helper.
 
-//! Get intrinsic value of an (Enum::value) by taking advantage of
-// C-conversion's parentheses priority
+// Get intrinsic value of an (Enum::value) by taking advantage of C-conversion's
+// parentheses priority.
 template <typename EnumType>
 struct _eat_assign {
     explicit BETTER_ENUMS_CONSTEXPR_ _eat_assign(EnumType value) : _value(value)

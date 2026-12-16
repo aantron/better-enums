@@ -132,12 +132,10 @@ endforeach(TEST)
 
 set(EXAMPLES
     1-hello-world 2-conversions 3-iterate 4-switch 6-iostreams 7-safety
-    8-representation 9-constexpr 101-special-values 103-bitset 104-quine
-    105-c++17-reflection)
+    8-representation 9-constexpr 101-special-values 103-bitset 104-quine)
 
 set(SKIPPED_FOR_CXX98
-    5-map 9-constexpr 101-special-values 103-bitset 104-quine
-    105-c++17-reflection)
+    5-map 9-constexpr 101-special-values 103-bitset 104-quine)
 
 set(SKIPPED_FOR_STRICT_CONVERSION 4-switch)
 
@@ -161,7 +159,6 @@ endforeach(EXAMPLE)
 # Add compiler flags.
 
 include_directories(..)
-include_directories(../extra)
 
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES Clang)
     include(CheckCXXCompilerFlag)

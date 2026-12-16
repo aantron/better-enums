@@ -1,9 +1,8 @@
 ## Performance
 
-A basic performance test is run on
-[every compiler tested](${prefix}CompilerSupport.html#TestedConfigurations). It
-doesn't try to be very accurate &mdash; it just stress-tests the compiler once
-to get a rough idea of how long it takes to compile Better Enums.
+Better Enums has a basic performance test. It doesn't try to be very accurate
+&mdash; it just stress-tests the supported compilers to get a rough idea of how
+long it takes to compile Better Enums.
 
 The files compared in the test are as follows:
 
@@ -23,28 +22,21 @@ took to compile the `iostream` file. The less the ratio, the better. Ratios less
 than 1 mean the enums compiled faster, and ratios greater than 1 mean `iostream`
 compiled faster.
 
-  - clang 3.6, fast `constexpr`: 0.66
-  - clang 3.6, full `constexpr`: 2.25
-  - gcc 5.1, fast `constexpr`: 1.58
-  - gcc 5.1, full `constexpr`: 4.23
+  - clang 23.1, fast `constexpr`: 1.84
+  - clang 23.1, full `constexpr`: 4.51
+  - gcc 11.3, fast `constexpr`: 2.34
+  - gcc 11.3, full `constexpr`: 4.04
   - VC2015RC, $cxx98: 1.18
 
-The time to merely include `enum.h` vary widely by compiler, with clang being
+The times to merely include `enum.h` vary widely by compiler, with clang being
 by far the fastest. The ratios to `iostream` are given below.
 
-  - clang 3.6: 0.15
-  - gcc 5.1: 0.77
+  - clang 23.1: 0.70
+  - gcc 11.3: 0.72
   - VC2015RC: 0.82
 
-On my test machines, clang processed the file in 40ms, gcc took 230ms, and
+On my test machines, clang processed the file in 293ms, gcc took 198ms, and
 VC2015 took 820ms. The first two are comparable to each other, but VC2015 runs
 on a different machine.
-
----
-
-In general, I am very sensitive to performance. Better Enums was originally
-developed in the context of a commercial project where slow running times *and*
-slow compilation times were unacceptable. I am continuing to develop it in this
-spirit.
 
 %% description = Better Enums compilation speed and performance testing results.

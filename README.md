@@ -1,19 +1,41 @@
-# Better Enums &nbsp; [![Try online][wandbox-img]][wandbox] [![Travis status][travis-img]][travis] [![AppVeyor status][appveyor-img]][appveyor]
-
-[wandbox]:      http://melpon.org/wandbox/permlink/2QCi3cwQnplAToge
-[wandbox-img]:  https://img.shields.io/badge/try%20it-online-blue.svg
-[appveyor]:     https://ci.appveyor.com/project/aantron/better-enums/branch/master
-[travis]:       https://travis-ci.org/aantron/better-enums/branches
-[travis-img]:   https://img.shields.io/travis/aantron/better-enums/master.svg?label=travis
-[appveyor-img]: https://img.shields.io/appveyor/ci/aantron/better-enums/master.svg?label=appveyor
-[license-img]:  https://img.shields.io/badge/license-BSD-lightgrey.svg
+# Better Enums
 
 Reflective compile-time enum library with clean syntax, in a single header
 file, and without dependencies.
 
-![Better Enums code overview][sample]
+```cpp
+#include <enum.h>
 
-[sample]: https://raw.githubusercontent.com/aantron/better-enums/master/doc/image/sample.gif
+BETTER_ENUM(Channel, char, Red = 1, Green, Blue)
+// struct Channel { ... };
+
+Channel c = Channel::_from_string("Green");
+// Channel::Green
+
+c._to_string();
+// "Green"
+
+for (Channel c : Channel::_values())
+    cout << c << endl;
+// Red
+// Green
+// Blue
+
+Channel::_size();
+// 3
+
+switch (c) {
+    case Channel::Red:   break;
+    case Channel::Green: break;
+}
+// warning: enumeration value 'Blue' not handled in switch
+
+constexpr Channel c = Channel::_from_string("Blue");
+// Channel::Blue
+
+sizeof(Channel) == sizeof(char);
+// true
+```
 
 In C++11, *everything* can be used at compile time. You can convert your enums,
 loop over them, [find their max][max],
@@ -25,11 +47,12 @@ The interface is the same for C++98 &mdash; you just have to use most of it at
 run time only. This library does provide scoped and sized enums, something not
 built into C++98.
 
-See the [project page][project] for full documentation.
+See the [project page][project] for full documentation or [try it][try] online.
 
 [max]:      http://aantron.github.io/better-enums/demo/BitSets.html
 [enforce]:  http://aantron.github.io/better-enums/demo/SpecialValues.html
 [project]:  http://aantron.github.io/better-enums
+[try]:      https://wandbox.org/permlink/2QCi3cwQnplAToge
 
 <br/>
 

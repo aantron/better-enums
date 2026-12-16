@@ -1,8 +1,6 @@
 ## Opt-in features
 
-Better Enums has two opt-in features. They are both "good," but they either hurt
-compilation time or break compatibility with $cxx98, so they are disabled by
-default. Read this page if you want to enable them.
+Better Enums has several opt-in features that are disabled by default.
 
 $internal_toc
 
