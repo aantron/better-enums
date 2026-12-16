@@ -31,11 +31,14 @@ including `enum.h` directly.
 
 This makes `_to_string` and `_names` `constexpr`, i.e. "full" `constexpr` mode.
 To enable this for all enums, define `BETTER_ENUMS_CONSTEXPR_TO_STRING` before
-including `enum.h`. Typically, you would pass an option to your compiler to do
-this.
+including `enum.h`. Typically, you would pass an option to your compiler to
+define this.
 
 You can also enable this feature for individual enums instead, by declaring them
 using the alternative `SLOW_ENUM` macro.
+
+One of the side effects of this feature is that it can
+[reduce binary size](https://github.com/aantron/better-enums/issues/106).
 
 The feature is disabled because it increases compilation times by a factor of
 about 4. Compilation is still relatively fast &mdash; you need about a dozen
