@@ -136,6 +136,10 @@ operation that produced the optional value failed. So, you can continue with
 
 As you can see, `*maybe` evaluates to the `Enum` value, in this case `Enum::A`.
 
+In $cxx17, `optional` also converts implicitly to `std::optional`. For example:
+
+    <em>std::optional</em>&lt;<em>Enum</em>&gt;    <em>maybe</em> = <em>_from_string_nothrow</em>(<em>"A"</em>);
+
 The rest of this reference refers to this type as simply `optional`, as if you
 had entered
 

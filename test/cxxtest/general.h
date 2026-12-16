@@ -224,6 +224,46 @@ static_assert_1(slow_enum_test::SlowEnum::_names()[0][0] == 'O');
 
 
 
+#ifdef BETTER_ENUMS_HAVE_STD_OPTIONAL
+
+#include <type_traits>
+
+static_assert_1((std::is_convertible<
+    better_enums::optional<Channel>&, std::optional<Channel>>()));
+static_assert_1((std::is_convertible<
+    const better_enums::optional<Channel>&, std::optional<Channel>>()));
+static_assert_1((std::is_convertible<
+    better_enums::optional<Channel>, std::optional<Channel>>()));
+static_assert_1((std::is_constructible<
+    std::optional<Channel>, better_enums::optional<Channel>>()));
+static_assert_1((std::is_assignable<
+    std::optional<Channel>&, better_enums::optional<Channel>>()));
+static_assert_1(!(std::is_convertible<
+    std::optional<Channel>, better_enums::optional<Channel>>()));
+static_assert_1(!(std::is_convertible<
+    better_enums::optional<Channel>, std::optional<Depth>>()));
+
+#ifdef BETTER_ENUMS_HAVE_CONSTEXPR
+
+constexpr better_enums::optional<Channel> constexpr_maybe_channel =
+    Channel::_from_integral_nothrow(1);
+constexpr std::optional<Channel> constexpr_std_channel =
+    constexpr_maybe_channel;
+static_assert_1(constexpr_maybe_channel.has_value());
+static_assert_1(constexpr_std_channel.has_value());
+static_assert_1(*constexpr_std_channel == +Channel::Green);
+
+constexpr better_enums::optional<Channel> constexpr_empty_channel;
+constexpr std::optional<Channel> constexpr_std_empty =
+    constexpr_empty_channel;
+static_assert_1(!constexpr_std_empty.has_value());
+
+#endif // #ifdef BETTER_ENUMS_HAVE_CONSTEXPR
+
+#endif // #ifdef BETTER_ENUMS_HAVE_STD_OPTIONAL
+
+
+
 // Run-time testing.
 class HashTests : public CxxTest::TestSuite {
   public:
@@ -575,6 +615,74 @@ class EnumTests : public CxxTest::TestSuite {
         TS_ASSERT_EQUALS((+Compression::Huffman), Compression::_from_index_unchecked(1));
         TS_ASSERT_EQUALS((+Compression::Default), Compression::_from_index_unchecked(2));
 	}
+
+    void test_optional_has_value()
+    {
+        better_enums::optional<Channel> empty;
+        TS_ASSERT(!empty.has_value());
+
+        better_enums::optional<Channel> maybe_channel =
+            Channel::_from_string_nothrow("Green");
+        TS_ASSERT(maybe_channel.has_value());
+        TS_ASSERT_EQUALS(*maybe_channel, +Channel::Green);
+
+        better_enums::optional<Channel> failed =
+            Channel::_from_integral_nothrow(3);
+        TS_ASSERT(!failed.has_value());
+    }
+
+    void test_std_optional_implicit_conversion()
+    {
+#ifdef BETTER_ENUMS_HAVE_STD_OPTIONAL
+        better_enums::optional<Channel> empty;
+        std::optional<Channel> std_empty = empty;
+        TS_ASSERT(!std_empty.has_value());
+
+        std::optional<Channel> std_green =
+            Channel::_from_string_nothrow("Green");
+        TS_ASSERT(std_green.has_value());
+        TS_ASSERT_EQUALS(*std_green, +Channel::Green);
+
+        std::optional<Channel> std_red =
+            Channel::_from_integral_nothrow(0);
+        TS_ASSERT(std_red.has_value());
+        TS_ASSERT_EQUALS(*std_red, +Channel::Red);
+
+        std::optional<Channel> std_blue =
+            Channel::_from_index_nothrow(2);
+        TS_ASSERT(std_blue.has_value());
+        TS_ASSERT_EQUALS(*std_blue, +Channel::Blue);
+
+        std::optional<Channel> std_failed_string =
+            Channel::_from_string_nothrow("green");
+        TS_ASSERT(!std_failed_string.has_value());
+
+        std::optional<Channel> std_failed_integral =
+            Channel::_from_integral_nothrow(3);
+        TS_ASSERT(!std_failed_integral.has_value());
+
+        std::optional<Channel> std_failed_index =
+            Channel::_from_index_nothrow(42);
+        TS_ASSERT(!std_failed_index.has_value());
+
+        better_enums::optional<Channel> maybe_blue =
+            Channel::_from_string_nothrow("Blue");
+        const better_enums::optional<Channel> const_maybe_blue = maybe_blue;
+        std::optional<Channel> from_lvalue = maybe_blue;
+        std::optional<Channel> from_const_lvalue = const_maybe_blue;
+        TS_ASSERT(from_lvalue.has_value());
+        TS_ASSERT(from_const_lvalue.has_value());
+        TS_ASSERT_EQUALS(*from_lvalue, +Channel::Blue);
+        TS_ASSERT_EQUALS(*from_const_lvalue, +Channel::Blue);
+
+        std::optional<Channel> assigned;
+        assigned = maybe_blue;
+        TS_ASSERT(assigned.has_value());
+        TS_ASSERT_EQUALS(*assigned, +Channel::Blue);
+        assigned = better_enums::optional<Channel>();
+        TS_ASSERT(!assigned.has_value());
+#endif
+    }
 };
 
 

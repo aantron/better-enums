@@ -14,10 +14,6 @@
 #include <iosfwd>
 #include <stdexcept>
 
-#if __cplusplus >= 201703L
-#include <optional>
-#endif
-
 
 // in-line, non-#pragma warning handling
 // not supported in very old compilers (namely gcc 4.4 or less)
@@ -152,6 +148,21 @@
 #   define BETTER_ENUMS_UNUSED __attribute__((__unused__))
 #else
 #   define BETTER_ENUMS_UNUSED
+#endif
+
+#if (defined(__cplusplus) && __cplusplus >= 201703L) || \
+    (defined(_MSVC_LANG) && _MSVC_LANG >= 201703L)
+#   if defined(__has_include)
+#       if __has_include(<optional>)
+#           include <optional>
+#       endif
+#   else
+#       include <optional>
+#   endif
+#endif
+
+#if defined(__cpp_lib_optional) && __cpp_lib_optional >= 201606L
+#   define BETTER_ENUMS_HAVE_STD_OPTIONAL
 #endif
 
 
@@ -391,14 +402,18 @@ struct optional {
 
     BETTER_ENUMS_CONSTEXPR_ operator bool() const { return _valid; }
 
+    BETTER_ENUMS_CONSTEXPR_ bool has_value() const { return _valid; }
+
     BETTER_ENUMS_CONSTEXPR_ const T& value() const { return _value; }
 
-    #if defined(__cpp_lib_optional) && (__cpp_lib_optional >= 201606L)
-    BETTER_ENUMS_CONSTEXPR_ operator std::optional<T>() const {
-        if(has_value()) {return {_value};}
+#ifdef BETTER_ENUMS_HAVE_STD_OPTIONAL
+    BETTER_ENUMS_CONSTEXPR_ operator std::optional<T>() const
+    {
+        if (has_value())
+            return std::optional<T>(_value);
         return std::nullopt;
     }
-    #endif
+#endif
 
   private:
     bool    _valid;
