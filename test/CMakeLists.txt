@@ -22,10 +22,10 @@ else()
     set(SUPPORTS_RELAXED_CONSTEXPR 1)
 endif()
 
-# Current versions of CMake report VS2015 as supporting constexpr. However, the
-# support is too buggy to build Better Enums. Avoid trying to build constexpr
-# configurations on MSVC.
-if(${CMAKE_CXX_COMPILER_ID} STREQUAL MSVC)
+# enum.h only enables constexpr on MSVC 1911+ (VS2017 15.3), while CMake's
+# cxx_constexpr feature reports VS2015. Skip constexpr configurations below.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC"
+   AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 19.11)
     set(SUPPORTS_CONSTEXPR 0)
     set(SUPPORTS_RELAXED_CONSTEXPR 0)
 endif()
