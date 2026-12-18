@@ -312,6 +312,22 @@ or, in $cxx11:
 
 
 
+### Overloads for string-like types
+
+[`_from_string`](#_from_string), [`_from_string_nothrow`](#_from_string_nothrow),
+[`_from_string_nocase`](#_from_string_nocase),
+[`_from_string_nocase_nothrow`](#_from_string_nocase_nothrow),
+[`_is_valid`](#_is_validconstChar*), and [`_is_valid_nocase`](#_is_valid_nocase)
+have additional overloads that accept string-like objects of types such as
+`std::string` and, in $cxx17, `std::string_view`.
+
+These overloads require the string-like type to have `data` and `size` members.
+The overloads do not require their string arguments to be null-terminated. The
+arguments may contain embedded nulls (in which case they will not match any
+enumerands).
+
+
+
 ### Integer conversion
 
 Better Enums are already represented as integers at run time. Values of the

@@ -1,7 +1,21 @@
 #include <iosfwd>
 #include <stdexcept>
+#include <string>
 #include <cxxtest/TestSuite.h>
 #include <enum.h>
+
+#if (defined(__cplusplus) && __cplusplus >= 201703L) || \
+    (defined(_MSVC_LANG) && _MSVC_LANG >= 201703L)
+#   if defined(__has_include)
+#       if __has_include(<string_view>)
+#           include <string_view>
+#           define BETTER_ENUMS_TEST_HAVE_STRING_VIEW
+#       endif
+#   else
+#       include <string_view>
+#       define BETTER_ENUMS_TEST_HAVE_STRING_VIEW
+#   endif
+#endif
 
 #define static_assert_1(e)  static_assert(e, #e)
 
@@ -27,6 +41,45 @@ BETTER_ENUM(TrailingComma, short, First, Second = 7,)
 namespace test {
 
 BETTER_ENUM(Namespaced, short, One, Two)
+
+// For testing overload resolution in the variants of _from_string and _is_valid
+// that accept string-like types (like std::string, std::string_view). enum.h
+// accepts these through template parameters to avoid depending on <string> or
+// <string_view> (especially since the latter is C++17-only). This introduces
+// potential problems with overload resolution, as, as written, the template
+// overloads accept too broad a set of types. enum.h uses SFINAE to narrow those
+// sets, but this needs to be tested. In particular, we want to make sure that
+// types that previously resolved to the existing overloads through implicit
+// conversions do not accidentally start resolving to the template ones. The
+// template overloads impose the additional requirement that these types have
+// .size and .data members.
+struct ConstConvertibleString {
+    typedef char value_type;
+    ConstConvertibleString(const char *value) : _value(value) { }
+    operator const char*() const { return _value; }
+    const char *_value;
+};
+
+struct NonConstConvertibleString {
+    typedef char value_type;
+    NonConstConvertibleString(const char *value) : _value(value) { }
+    operator const char*() { return _value; }
+    const char *_value;
+};
+
+struct ChannelIntegralId {
+    typedef char value_type;
+    ChannelIntegralId(::Channel::_integral value) : _value(value) { }
+    operator ::Channel::_integral() const { return _value; }
+    ::Channel::_integral _value;
+};
+
+struct NonConstChannelIntegralId {
+    typedef char value_type;
+    NonConstChannelIntegralId(::Channel::_integral value) : _value(value) { }
+    operator ::Channel::_integral() { return _value; }
+    ::Channel::_integral _value;
+};
 
 }
 
@@ -161,6 +214,12 @@ static_assert_1(
     *Channel::_from_string_nocase_nothrow("green") == +Channel::Green);
 static_assert_1(Channel::_is_valid("Green"));
 static_assert_1(Channel::_is_valid_nocase("green"));
+
+#ifdef BETTER_ENUMS_TEST_HAVE_STRING_VIEW
+static_assert_1(Channel::_from_string(std::string_view("Green")) ==
+                +Channel::Green);
+static_assert_1(Channel::_is_valid(std::string_view("Green")));
+#endif
 
 static_assert_1(Channel::_size() == 3);
 static_assert_1(Channel::_values().size() == 3);
@@ -470,6 +529,147 @@ class EnumTests : public CxxTest::TestSuite {
         TS_ASSERT(!Channel::_is_valid("green"));
         TS_ASSERT(Channel::_is_valid_nocase("green"));
         TS_ASSERT(!Channel::_is_valid_nocase("greeen"));
+    }
+
+    void test_string_like_conversions()
+    {
+        std::string green("Green");
+        std::string green_lower("green");
+        std::string blue("Blue");
+        std::string invalid("greeen");
+        std::string embedded_null("Green\0x", 7);
+        char name[] = "Green";
+
+        TS_ASSERT_EQUALS(Channel::_from_string(green), +Channel::Green);
+        TS_ASSERT_EQUALS(
+            Channel::_from_string(std::string("Blue")), +Channel::Blue);
+        TS_ASSERT_THROWS(
+            Channel::_from_string(green_lower), const std::runtime_error&);
+        TS_ASSERT_THROWS(
+            Channel::_from_string(embedded_null), const std::runtime_error&);
+
+        better_enums::optional<Channel> maybe_channel =
+            Channel::_from_string_nothrow(green);
+        TS_ASSERT(maybe_channel);
+        TS_ASSERT_EQUALS(*maybe_channel, +Channel::Green);
+        TS_ASSERT(!Channel::_from_string_nothrow(invalid));
+        TS_ASSERT(!Channel::_from_string_nothrow(embedded_null));
+
+        TS_ASSERT_EQUALS(
+            Channel::_from_string_nocase(green_lower), +Channel::Green);
+        TS_ASSERT_THROWS(
+            Channel::_from_string_nocase(invalid), const std::runtime_error&);
+        maybe_channel = Channel::_from_string_nocase_nothrow(green_lower);
+        TS_ASSERT(maybe_channel);
+        TS_ASSERT_EQUALS(*maybe_channel, +Channel::Green);
+        TS_ASSERT(!Channel::_from_string_nocase_nothrow(invalid));
+
+        TS_ASSERT(Channel::_is_valid(green));
+        TS_ASSERT(!Channel::_is_valid(green_lower));
+        TS_ASSERT(!Channel::_is_valid(invalid));
+        TS_ASSERT(!Channel::_is_valid(embedded_null));
+        TS_ASSERT(Channel::_is_valid_nocase(green_lower));
+        TS_ASSERT(!Channel::_is_valid_nocase(invalid));
+
+        TS_ASSERT_EQUALS(Channel::_from_string(name), +Channel::Green);
+        TS_ASSERT_EQUALS(Channel::_from_string(blue), +Channel::Blue);
+    }
+
+    void test_string_view_conversions()
+    {
+#ifdef BETTER_ENUMS_TEST_HAVE_STRING_VIEW
+        std::string_view green("Green");
+        std::string_view green_lower("green");
+        std::string_view invalid("greeen");
+        std::string_view embedded_null("Blue\0x", 6);
+
+        TS_ASSERT_EQUALS(Channel::_from_string(green), +Channel::Green);
+        TS_ASSERT_THROWS(
+            Channel::_from_string(green_lower), const std::runtime_error&);
+        TS_ASSERT_THROWS(
+            Channel::_from_string(embedded_null), const std::runtime_error&);
+
+        better_enums::optional<Channel> maybe_channel =
+            Channel::_from_string_nothrow(green);
+        TS_ASSERT(maybe_channel);
+        TS_ASSERT_EQUALS(*maybe_channel, +Channel::Green);
+        TS_ASSERT(!Channel::_from_string_nothrow(invalid));
+        TS_ASSERT(!Channel::_from_string_nothrow(embedded_null));
+
+        TS_ASSERT_EQUALS(
+            Channel::_from_string_nocase(green_lower), +Channel::Green);
+        TS_ASSERT_THROWS(
+            Channel::_from_string_nocase(invalid), const std::runtime_error&);
+        maybe_channel = Channel::_from_string_nocase_nothrow(green_lower);
+        TS_ASSERT(maybe_channel);
+        TS_ASSERT_EQUALS(*maybe_channel, +Channel::Green);
+        TS_ASSERT(!Channel::_from_string_nocase_nothrow(invalid));
+
+        TS_ASSERT(Channel::_is_valid(green));
+        TS_ASSERT(!Channel::_is_valid(green_lower));
+        TS_ASSERT(!Channel::_is_valid(invalid));
+        TS_ASSERT(!Channel::_is_valid(embedded_null));
+        TS_ASSERT(Channel::_is_valid_nocase(green_lower));
+        TS_ASSERT(!Channel::_is_valid_nocase(invalid));
+#endif
+    }
+
+    // The primary thing being tested here is that this compiles at all, that
+    // is, the right overloads were chosen. See the definitions of the test
+    // types above.
+    void test_string_like_conversion_compatibility()
+    {
+        test::ConstConvertibleString const_green("Green");
+        test::ConstConvertibleString const_green_lower("green");
+        test::NonConstConvertibleString nonconst_green("Green");
+        test::NonConstConvertibleString nonconst_green_lower("green");
+
+        TS_ASSERT_EQUALS(Channel::_from_string(const_green), +Channel::Green);
+        TS_ASSERT_THROWS(
+            Channel::_from_string(const_green_lower),
+            const std::runtime_error&);
+        TS_ASSERT_EQUALS(
+            Channel::_from_string(nonconst_green), +Channel::Green);
+        TS_ASSERT_THROWS(
+            Channel::_from_string(nonconst_green_lower),
+            const std::runtime_error&);
+
+        better_enums::optional<Channel> maybe_channel =
+            Channel::_from_string_nothrow(const_green);
+        TS_ASSERT(maybe_channel);
+        TS_ASSERT_EQUALS(*maybe_channel, +Channel::Green);
+        TS_ASSERT(!Channel::_from_string_nothrow(const_green_lower));
+        maybe_channel = Channel::_from_string_nothrow(nonconst_green);
+        TS_ASSERT(maybe_channel);
+        TS_ASSERT_EQUALS(*maybe_channel, +Channel::Green);
+
+        TS_ASSERT_EQUALS(
+            Channel::_from_string_nocase(const_green_lower), +Channel::Green);
+        TS_ASSERT_EQUALS(
+            Channel::_from_string_nocase(nonconst_green_lower),
+            +Channel::Green);
+
+        maybe_channel =
+            Channel::_from_string_nocase_nothrow(const_green_lower);
+        TS_ASSERT(maybe_channel);
+        TS_ASSERT_EQUALS(*maybe_channel, +Channel::Green);
+        maybe_channel =
+            Channel::_from_string_nocase_nothrow(nonconst_green_lower);
+        TS_ASSERT(maybe_channel);
+        TS_ASSERT_EQUALS(*maybe_channel, +Channel::Green);
+
+        TS_ASSERT(Channel::_is_valid(const_green));
+        TS_ASSERT(!Channel::_is_valid(const_green_lower));
+        TS_ASSERT(Channel::_is_valid(nonconst_green));
+        TS_ASSERT(Channel::_is_valid_nocase(const_green_lower));
+        TS_ASSERT(Channel::_is_valid_nocase(nonconst_green_lower));
+
+        test::ChannelIntegralId zero(0);
+        test::ChannelIntegralId three(3);
+        test::NonConstChannelIntegralId one(1);
+        TS_ASSERT(Channel::_is_valid(zero));
+        TS_ASSERT(!Channel::_is_valid(three));
+        TS_ASSERT(Channel::_is_valid(one));
     }
 
     void test_value_iterable()

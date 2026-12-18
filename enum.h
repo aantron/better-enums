@@ -698,6 +698,9 @@ struct _enable_if<true, T> { typedef T type; };
 template <typename T>
 const T& _declval();
 
+template <typename T>
+T& _declval_nonconst();
+
 // C++98-compatible, reduced is_convertible.
 template <typename From, typename To>
 struct _is_convertible {
@@ -705,6 +708,14 @@ struct _is_convertible {
     static _bigger_than_char _test(...);
 
     enum { value = sizeof(_test(_declval<From>())) == 1 };
+};
+
+template <typename From, typename To>
+struct _is_convertible_nonconst {
+    static char _test(To);
+    static _bigger_than_char _test(...);
+
+    enum { value = sizeof(_test(_declval_nonconst<From>())) == 1 };
 };
 
 // Checks that Enum is a Better Enum, and Other is implicitly convertible to
@@ -878,6 +889,71 @@ _names_match_nocase(const char *stringizedName, const char *referenceName,
             _to_lower_ascii(referenceName[index]) ? false :
         _names_match_nocase(stringizedName, referenceName, index + 1);
 }
+
+BETTER_ENUMS_CONSTEXPR_ inline bool
+_names_match_with_length(
+    const char *stringizedName, const char *referenceName,
+    std::size_t referenceLength, std::size_t index = 0)
+{
+    return
+        _ends_name(stringizedName[index]) ? referenceLength == index :
+        referenceLength == index ? false :
+        stringizedName[index] != referenceName[index] ? false :
+        _names_match_with_length(
+            stringizedName, referenceName, referenceLength, index + 1);
+}
+
+BETTER_ENUMS_CONSTEXPR_ inline bool
+_names_match_with_length_nocase(
+    const char *stringizedName, const char *referenceName,
+    std::size_t referenceLength, std::size_t index = 0)
+{
+    return
+        _ends_name(stringizedName[index]) ? referenceLength == index :
+        referenceLength == index ? false :
+        _to_lower_ascii(stringizedName[index]) !=
+            _to_lower_ascii(referenceName[index]) ? false :
+        _names_match_with_length_nocase(
+            stringizedName, referenceName, referenceLength, index + 1);
+}
+
+// Detects types that might be string-like (such as std::string,
+// std::string_view) by them having a member value_type. These are accepted by
+// from_string conversion overloads from string-like types. However, such a type
+// might have been convertible to const char*, in which case it was already
+// usable in the existing converter. Since the new converters, after matching a
+// potentially string-like type, then expected it to have .size() and .data()
+// members, but a type with an implicit conversion to const char* and a
+// value_type member might not have .size() and .data(), we filter out types
+// that are convertible to const char*, so that Better Enums behaves as before
+// on them, and so that we impose less requirements on them.
+template <typename T>
+struct _is_string_like {
+    template <typename U>
+    static char _test(typename U::value_type *);
+
+    template <typename U>
+    static _bigger_than_char _test(...);
+
+    enum {
+        value =
+            sizeof(_test<T>(BETTER_ENUMS_NULLPTR)) == 1 &&
+            !_is_convertible<T, const char *>::value &&
+            !_is_convertible_nonconst<T, const char *>::value
+    };
+};
+
+// For _is_valid, we also want to not shadow the _integral overload.
+template <typename Enum, typename String>
+struct _is_valid_string_like {
+    enum {
+        value =
+            _is_string_like<String>::value &&
+            !_is_convertible<String, typename Enum::_integral>::value &&
+            !_is_convertible_nonconst<
+                String, typename Enum::_integral>::value
+    };
+};
 
 inline void _trim_names(const char * const *raw_names,
                         const char **trimmed_names,
@@ -1067,6 +1143,53 @@ class BETTER_ENUMS_CLASS_ATTRIBUTE Enum {                                      \
     BETTER_ENUMS_CONSTEXPR_ static bool _is_valid(const char *name);           \
     BETTER_ENUMS_CONSTEXPR_ static bool _is_valid_nocase(const char *name);    \
                                                                                \
+    BETTER_ENUMS_IF_EXCEPTIONS(                                                \
+    template <typename String>                                                 \
+    BETTER_ENUMS_CONSTEXPR_ static Enum _from_string(                          \
+        const String &name,                                                    \
+        typename ::better_enums::_enable_if<                                   \
+            ::better_enums::_is_string_like<String>::value>::type * =          \
+                BETTER_ENUMS_NULLPTR);                                         \
+    )                                                                          \
+                                                                               \
+    template <typename String>                                                 \
+    BETTER_ENUMS_CONSTEXPR_ static _optional _from_string_nothrow(             \
+        const String &name,                                                    \
+        typename ::better_enums::_enable_if<                                   \
+            ::better_enums::_is_string_like<String>::value>::type * =          \
+                BETTER_ENUMS_NULLPTR);                                         \
+                                                                               \
+    BETTER_ENUMS_IF_EXCEPTIONS(                                                \
+    template <typename String>                                                 \
+    BETTER_ENUMS_CONSTEXPR_ static Enum _from_string_nocase(                   \
+        const String &name,                                                    \
+        typename ::better_enums::_enable_if<                                   \
+            ::better_enums::_is_string_like<String>::value>::type * =          \
+                BETTER_ENUMS_NULLPTR);                                         \
+    )                                                                          \
+                                                                               \
+    template <typename String>                                                 \
+    BETTER_ENUMS_CONSTEXPR_ static _optional _from_string_nocase_nothrow(      \
+        const String &name,                                                    \
+        typename ::better_enums::_enable_if<                                   \
+            ::better_enums::_is_string_like<String>::value>::type * =          \
+                BETTER_ENUMS_NULLPTR);                                         \
+                                                                               \
+    template <typename String>                                                 \
+    BETTER_ENUMS_CONSTEXPR_ static bool _is_valid(                             \
+        const String &name,                                                    \
+        typename ::better_enums::_enable_if<                                   \
+            ::better_enums::_is_valid_string_like<                             \
+                Enum, String>::value>::type * =                                \
+                    BETTER_ENUMS_NULLPTR);                                     \
+                                                                               \
+    template <typename String>                                                 \
+    BETTER_ENUMS_CONSTEXPR_ static bool _is_valid_nocase(                      \
+        const String &name,                                                    \
+        typename ::better_enums::_enable_if<                                   \
+            ::better_enums::_is_string_like<String>::value>::type * =          \
+                BETTER_ENUMS_NULLPTR);                                         \
+                                                                               \
     typedef ::better_enums::_iterable<Enum>             _value_iterable;       \
     typedef ::better_enums::_iterable<const char*>      _name_iterable;        \
                                                                                \
@@ -1098,6 +1221,12 @@ class BETTER_ENUMS_CLASS_ATTRIBUTE Enum {                                      \
     _from_string_loop(const char *name, std::size_t index = 0);                \
     BETTER_ENUMS_CONSTEXPR_ static _optional_index                             \
     _from_string_nocase_loop(const char *name, std::size_t index = 0);         \
+    BETTER_ENUMS_CONSTEXPR_ static _optional_index                             \
+    _from_string_with_length_loop(                                             \
+        const char *name, std::size_t length, std::size_t index = 0);          \
+    BETTER_ENUMS_CONSTEXPR_ static _optional_index                             \
+    _from_string_with_length_nocase_loop(                                      \
+        const char *name, std::size_t length, std::size_t index = 0);          \
                                                                                \
     friend struct ::better_enums::_initialize_at_program_start<Enum>;          \
 };                                                                             \
@@ -1160,6 +1289,31 @@ Enum::_from_string_nocase_loop(const char *name, std::size_t index)            \
                 BETTER_ENUMS_NS(Enum)::_raw_names()[index], name) ?            \
                     _optional_index(index) :                                   \
                     _from_string_nocase_loop(name, index + 1);                 \
+}                                                                              \
+                                                                               \
+BETTER_ENUMS_CONSTEXPR_ inline Enum::_optional_index                           \
+Enum::_from_string_with_length_loop(                                           \
+    const char *name, std::size_t length, std::size_t index)                   \
+{                                                                              \
+    return                                                                     \
+        index == _size() ? _optional_index() :                                 \
+            ::better_enums::_names_match_with_length(                          \
+                BETTER_ENUMS_NS(Enum)::_raw_names()[index], name, length) ?    \
+                    _optional_index(index) :                                   \
+                    _from_string_with_length_loop(name, length, index + 1);    \
+}                                                                              \
+                                                                               \
+BETTER_ENUMS_CONSTEXPR_ inline Enum::_optional_index                           \
+Enum::_from_string_with_length_nocase_loop(                                    \
+    const char *name, std::size_t length, std::size_t index)                   \
+{                                                                              \
+    return                                                                     \
+        index == _size() ? _optional_index() :                                 \
+            ::better_enums::_names_match_with_length_nocase(                   \
+                BETTER_ENUMS_NS(Enum)::_raw_names()[index], name, length) ?    \
+                    _optional_index(index) :                                   \
+                    _from_string_with_length_nocase_loop(                      \
+                        name, length, index + 1);                              \
 }                                                                              \
                                                                                \
 BETTER_ENUMS_CONSTEXPR_ inline Enum::_integral Enum::_to_integral() const      \
@@ -1277,6 +1431,88 @@ BETTER_ENUMS_CONSTEXPR_ inline bool Enum::_is_valid(const char *name)          \
 BETTER_ENUMS_CONSTEXPR_ inline bool Enum::_is_valid_nocase(const char *name)   \
 {                                                                              \
     return _from_string_nocase_loop(name);                                     \
+}                                                                              \
+                                                                               \
+template <typename String>                                                     \
+BETTER_ENUMS_CONSTEXPR_ inline Enum::_optional                                 \
+Enum::_from_string_nothrow(                                                    \
+    const String &name,                                                        \
+    typename ::better_enums::_enable_if<                                       \
+        ::better_enums::_is_string_like<String>::value>::type *)               \
+{                                                                              \
+    return                                                                     \
+        ::better_enums::_map_index<Enum>(                                      \
+            BETTER_ENUMS_NS(Enum)::_value_array,                               \
+            _from_string_with_length_loop(                                     \
+                static_cast<const char *>(name.data()),                        \
+                static_cast<std::size_t>(name.size())));                       \
+}                                                                              \
+                                                                               \
+BETTER_ENUMS_IF_EXCEPTIONS(                                                    \
+template <typename String>                                                     \
+BETTER_ENUMS_CONSTEXPR_ inline Enum Enum::_from_string(                        \
+    const String &name,                                                        \
+    typename ::better_enums::_enable_if<                                       \
+        ::better_enums::_is_string_like<String>::value>::type *)               \
+{                                                                              \
+    return                                                                     \
+        ::better_enums::_or_throw(                                             \
+            _from_string_nothrow(name),                                        \
+            #Enum "::_from_string: invalid argument");                         \
+}                                                                              \
+)                                                                              \
+                                                                               \
+template <typename String>                                                     \
+BETTER_ENUMS_CONSTEXPR_ inline Enum::_optional                                 \
+Enum::_from_string_nocase_nothrow(                                             \
+    const String &name,                                                        \
+    typename ::better_enums::_enable_if<                                       \
+        ::better_enums::_is_string_like<String>::value>::type *)               \
+{                                                                              \
+    return                                                                     \
+        ::better_enums::_map_index<Enum>(                                      \
+            BETTER_ENUMS_NS(Enum)::_value_array,                               \
+            _from_string_with_length_nocase_loop(                              \
+                static_cast<const char *>(name.data()),                        \
+                static_cast<std::size_t>(name.size())));                       \
+}                                                                              \
+                                                                               \
+BETTER_ENUMS_IF_EXCEPTIONS(                                                    \
+template <typename String>                                                     \
+BETTER_ENUMS_CONSTEXPR_ inline Enum Enum::_from_string_nocase(                 \
+    const String &name,                                                        \
+    typename ::better_enums::_enable_if<                                       \
+        ::better_enums::_is_string_like<String>::value>::type *)               \
+{                                                                              \
+    return                                                                     \
+        ::better_enums::_or_throw(                                             \
+            _from_string_nocase_nothrow(name),                                 \
+            #Enum "::_from_string_nocase: invalid argument");                  \
+}                                                                              \
+)                                                                              \
+                                                                               \
+template <typename String>                                                     \
+BETTER_ENUMS_CONSTEXPR_ inline bool Enum::_is_valid(                           \
+    const String &name,                                                        \
+    typename ::better_enums::_enable_if<                                       \
+        ::better_enums::_is_valid_string_like<Enum, String>::value>::type *)   \
+{                                                                              \
+    return                                                                     \
+        _from_string_with_length_loop(                                         \
+            static_cast<const char *>(name.data()),                            \
+            static_cast<std::size_t>(name.size()));                            \
+}                                                                              \
+                                                                               \
+template <typename String>                                                     \
+BETTER_ENUMS_CONSTEXPR_ inline bool Enum::_is_valid_nocase(                    \
+    const String &name,                                                        \
+    typename ::better_enums::_enable_if<                                       \
+        ::better_enums::_is_string_like<String>::value>::type *)               \
+{                                                                              \
+    return                                                                     \
+        _from_string_with_length_nocase_loop(                                  \
+            static_cast<const char *>(name.data()),                            \
+            static_cast<std::size_t>(name.size()));                            \
 }                                                                              \
                                                                                \
 BETTER_ENUMS_CONSTEXPR_ inline const char* Enum::_name()                       \
