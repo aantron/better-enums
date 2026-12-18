@@ -17,6 +17,10 @@ BETTER_ENUM(Channel, short, Red, Green, Blue)
 BETTER_ENUM(Depth, short, HighColor = 40, TrueColor = 20)
 BETTER_ENUM(Compression, short, None, Huffman, Default = Huffman)
 BETTER_ENUM(Boolean, bool, TrueValue = true, FalseValue = false)
+#if defined(BETTER_ENUMS_HAVE_CONSTEXPR) || defined(_MSC_VER)
+#define BETTER_ENUMS_TEST_TRAILING_COMMA
+BETTER_ENUM(TrailingComma, short, First, Second = 7,)
+#endif
 
 
 
@@ -318,6 +322,30 @@ class SlowEnumTests : public CxxTest::TestSuite {
         TS_ASSERT(slow_enum_test::SlowEnum::One == one);
         TS_ASSERT(one < slow_enum_test::SlowEnum::Two);
 #endif // #ifdef BETTER_ENUMS_HAVE_CONSTEXPR
+    }
+};
+
+class TrailingCommaTests : public CxxTest::TestSuite {
+  public:
+    void test_enumeration()
+    {
+#ifdef BETTER_ENUMS_TEST_TRAILING_COMMA
+        TS_ASSERT_EQUALS(TrailingComma::_size(), 2u);
+
+        TS_ASSERT_EQUALS((+TrailingComma::First)._to_integral(), 0);
+        TS_ASSERT_EQUALS((+TrailingComma::Second)._to_integral(), 7);
+
+        TS_ASSERT_EQUALS(
+            TrailingComma::_from_string("First"), +TrailingComma::First);
+        TS_ASSERT_EQUALS(
+            TrailingComma::_from_string("Second"), +TrailingComma::Second);
+
+        TS_ASSERT_EQUALS(TrailingComma::_from_index(1), +TrailingComma::Second);
+        TS_ASSERT_EQUALS((+TrailingComma::Second)._to_index(), 1u);
+        TS_ASSERT_EQUALS(
+            TrailingComma::_values()[1], +TrailingComma::Second);
+        TS_ASSERT_EQUALS(strcmp(TrailingComma::_names()[1], "Second"), 0);
+#endif
     }
 };
 

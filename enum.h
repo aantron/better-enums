@@ -193,7 +193,7 @@
 
 #define BETTER_ENUMS_ID(x) x
 
-#define BETTER_ENUMS_M1(m, d, x) m(d,0,x)
+#define BETTER_ENUMS_M1(m, d, x) BETTER_ENUMS_PP_MAP_LAST(m, d, x)
 #define BETTER_ENUMS_M2(m,d,x,...) m(d,1,x) \
     BETTER_ENUMS_ID(BETTER_ENUMS_M1(m,d,__VA_ARGS__))
 #define BETTER_ENUMS_M3(m,d,x,...) m(d,2,x) \
@@ -320,19 +320,21 @@
     BETTER_ENUMS_ID(BETTER_ENUMS_M62(m,d,__VA_ARGS__))
 #define BETTER_ENUMS_M64(m,d,x,...) m(d,63,x) \
     BETTER_ENUMS_ID(BETTER_ENUMS_M63(m,d,__VA_ARGS__))
+#define BETTER_ENUMS_M65(m,d,x,...) m(d,64,x) \
+    BETTER_ENUMS_ID(BETTER_ENUMS_M64(m,d,__VA_ARGS__))
 
 #define BETTER_ENUMS_PP_COUNT_IMPL(_1, _2, _3, _4, _5, _6, _7, _8, _9, _10,    \
     _11, _12, _13, _14, _15, _16, _17, _18, _19, _20, _21, _22, _23, _24, _25, \
     _26, _27, _28, _29, _30, _31, _32, _33, _34, _35, _36, _37, _38, _39, _40, \
     _41, _42, _43, _44, _45, _46, _47, _48, _49, _50, _51, _52, _53, _54, _55, \
-    _56, _57, _58, _59, _60, _61, _62, _63, _64, count, ...) count
+    _56, _57, _58, _59, _60, _61, _62, _63, _64, _65, count, ...) count
 
 #define BETTER_ENUMS_PP_COUNT(...) \
-    BETTER_ENUMS_ID(BETTER_ENUMS_PP_COUNT_IMPL(__VA_ARGS__, 64, 63, 62, 61, 60,\
-        59, 58, 57, 56, 55, 54, 53, 52, 51, 50, 49, 48, 47, 46, 45, 44, 43, 42,\
-        41, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25, 24,\
-        23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, \
-        4, 3, 2, 1))
+    BETTER_ENUMS_ID(BETTER_ENUMS_PP_COUNT_IMPL(__VA_ARGS__, 65, 64, 63, 62, 61,\
+        60, 59, 58, 57, 56, 55, 54, 53, 52, 51, 50, 49, 48, 47, 46, 45, 44, 43,\
+        42, 41, 40, 39, 38, 37, 36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25,\
+        24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6,\
+        5, 4, 3, 2, 1))
 
 #define BETTER_ENUMS_ITERATE(X, f, l) X(f, l, 0) X(f, l, 1) X(f, l, 2)         \
     X(f, l, 3) X(f, l, 4) X(f, l, 5) X(f, l, 6) X(f, l, 7) X(f, l, 8)          \
@@ -341,6 +343,78 @@
     X(f, l, 21) X(f, l, 22) X(f, l, 23)
 
 #endif // #ifdef BETTER_ENUMS_MACRO_FILE else case
+
+
+
+// Trailing comma handling.
+//
+// This group of macros is used to define BETTER_ENUMS_PP_IS_EMPTY. It is based
+// on
+//
+//   https://gustedt.wordpress.com/2010/06/08/detect-empty-macro-arguments/
+//   https://gustedt.gitlabpages.inria.fr/p99/p99-html/group__basic__list__operations_ga27a53661a1c739a0f9d1e70f8958e4bc.html
+//
+// BETTER_ENUMS_PP_IS_EMPTY expands to 1 iff its arguments expand to no
+// preprocessing tokens.
+#define BETTER_ENUMS_PP_HAS_COMMA(...) \
+    BETTER_ENUMS_ID(BETTER_ENUMS_PP_HAS_COMMA_I(__VA_ARGS__, \
+        1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, _padding))
+
+#define BETTER_ENUMS_PP_HAS_COMMA_I(_1, _2, _3, _4, _5, _6, _7, _8, _9, _10,  \
+    _11, _12, _13, _14, _15, _16, N, ...) N
+
+#define BETTER_ENUMS_PP_TRIGGER_PAREN(...) ,
+
+#define BETTER_ENUMS_PP_IS_EMPTY(...) \
+    BETTER_ENUMS_PP_IS_EMPTY_I( \
+        BETTER_ENUMS_PP_HAS_COMMA(__VA_ARGS__), \
+        BETTER_ENUMS_PP_HAS_COMMA( \
+            BETTER_ENUMS_PP_TRIGGER_PAREN __VA_ARGS__), \
+        BETTER_ENUMS_PP_HAS_COMMA(__VA_ARGS__ ()), \
+        BETTER_ENUMS_PP_HAS_COMMA( \
+            BETTER_ENUMS_PP_TRIGGER_PAREN __VA_ARGS__ ()))
+
+#define BETTER_ENUMS_PP_IS_EMPTY_I(_0, _1, _2, _3) \
+    BETTER_ENUMS_PP_HAS_COMMA(BETTER_ENUMS_ID( \
+        BETTER_ENUMS_PP_PASTE5( \
+            BETTER_ENUMS_PP_IS_EMPTY_CASE_, _0, _1, _2, _3)))
+
+#define BETTER_ENUMS_PP_PASTE5(_0, _1, _2, _3, _4) _0 ## _1 ## _2 ## _3 ## _4
+
+#define BETTER_ENUMS_PP_IS_EMPTY_CASE_0001 ,
+
+// Base case implementation for BETTER_ENUMS_PP_MAP. Receives the final raw
+// argument; if it is empty (there was a trailing comma), emits nothing.
+// Otherwise invokes the original callback at index 0. Note this means that when
+// there is a trailing comma, the final "real" element has index 1. However,
+// these indices are only used during preprocessing, are not used for indexing
+// into any arrays, and have nothing to do with the index-related generated
+// member functions; essentially, they are just distinct names generated for
+// preprocessing purposes, so this is safe. The extra indirection expands
+// IS_EMPTY(x) before token pasting.
+#define BETTER_ENUMS_PP_MAP_LAST(m, d, x) \
+    BETTER_ENUMS_ID(BETTER_ENUMS_PP_MAP_LAST_I( \
+        BETTER_ENUMS_PP_IS_EMPTY(x), m, d, x))
+
+#define BETTER_ENUMS_PP_MAP_LAST_I(empty, m, d, x) \
+    BETTER_ENUMS_ID(BETTER_ENUMS_PP_MAP_LAST_DISPATCH(empty, m, d, x))
+
+#define BETTER_ENUMS_PP_MAP_LAST_DISPATCH(empty, m, d, x) \
+    BETTER_ENUMS_ID(BETTER_ENUMS_PP_MAP_LAST_ ## empty(m, d, x))
+
+#define BETTER_ENUMS_PP_MAP_LAST_0(m, d, x) m(d, 0, x)
+#define BETTER_ENUMS_PP_MAP_LAST_1(m, d, x)
+
+// Builds a C++ constant expression for _size_constant: PP_MAP emits
+// "1 +" for each nonempty argument (skipping a trailing empty one),
+// and the trailing 0 completes (1 + ... + 0). Raw PP_COUNT cannot be
+// used because it counts a present trailing comma as delimiting an extra
+// argument.
+#define BETTER_ENUMS_PP_ACTUAL_COUNT(...) \
+    (BETTER_ENUMS_ID(BETTER_ENUMS_PP_MAP( \
+        BETTER_ENUMS_PP_MAP_ACTUAL_COUNT, ignored, __VA_ARGS__)) 0)
+
+#define BETTER_ENUMS_PP_MAP_ACTUAL_COUNT(ignored, index, expression) 1 +
 
 
 
@@ -895,7 +969,7 @@ class BETTER_ENUMS_CLASS_ATTRIBUTE Enum {                                      \
     typedef _name_iterable::iterator                    _name_iterator;        \
                                                                                \
     BETTER_ENUMS_CONSTEXPR_ static const std::size_t _size_constant =          \
-        BETTER_ENUMS_ID(BETTER_ENUMS_PP_COUNT(__VA_ARGS__));                   \
+        BETTER_ENUMS_ID(BETTER_ENUMS_PP_ACTUAL_COUNT(__VA_ARGS__));            \
     BETTER_ENUMS_CONSTEXPR_ static std::size_t _size()                         \
         { return _size_constant; }                                             \
                                                                                \
