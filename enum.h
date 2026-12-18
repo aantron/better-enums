@@ -15,8 +15,8 @@
 #include <stdexcept>
 
 
-// in-line, non-#pragma warning handling
-// not supported in very old compilers (namely gcc 4.4 or less)
+// In-line, non-#pragma warning handling. Not supported in very old compilers
+// (namely gcc 4.4 or less).
 #ifdef __GNUC__
 #   ifdef __clang__
 #      define BETTER_ENUMS_IGNORE_OLD_CAST_HEADER _Pragma("clang diagnostic push")
@@ -49,7 +49,7 @@
 #         define BETTER_ENUMS_IGNORE_ATTRIBUTES_END
 #      endif
 #   endif
-#else // empty definitions for compilers that don't support _Pragma
+#else // Empty definitions for compilers that don't support _Pragma.
 #   define BETTER_ENUMS_IGNORE_OLD_CAST_HEADER
 #   define BETTER_ENUMS_IGNORE_OLD_CAST_BEGIN
 #   define BETTER_ENUMS_IGNORE_OLD_CAST_END
