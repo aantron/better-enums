@@ -11,7 +11,7 @@
 # used internally by enum.h. These are already inlined into enum.h.
 #
 # BETTER_ENUMS_PP_MAP has a limit, which determines the maximum number of
-# constants an enum can have. By default, this limit is 64 constants. The
+# constants an enum can have. By default, this limit is 112 constants. The
 # generator reserves one extra slot for an empty argument following a possible
 # trailing comma.
 #

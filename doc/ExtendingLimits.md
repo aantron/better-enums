@@ -12,8 +12,8 @@ you are compiling an enum in
 *and* the constant has an initializer. Otherwise, your constants can have names
 of arbitrary length.
 
-The default limits are 64 constants in an enum and 23 characters for initialized
-constants of full-`constexpr` enums. To extend:
+The default limits are 112 constants in an enum and 23 characters for
+initialized constants of full-`constexpr` enums. To extend:
 
   1. Pick your desired limits. I will use 512 constants and 63 characters as an
      example. Add 1 to the number of characters to account for the null
@@ -52,17 +52,30 @@ constants of full-`constexpr` enums. To extend:
 
 ---
 
-I am paying attention to feedback, so if more than a few users say that the
-default limit of 64 constants is too low, I will increase it to simplify
-everyone's command line. The current choice of 64 is basically an arbitrary
-guess, loosely informed by the following two facts about macro parameter limits:
-
-- The default limit in Boost.Preprocessor is 64. Though Better Enums does not
-  use Boost, I took this number as a guideline.
-- The next power of two, 128, is more than [the number Visual C++ supports][vc]
-  (127).
+The default limit is set to 112 enumerands for compatibility with old versions
+of MSVC. These are [documented][vc] as supporting 127 enumerands, and testing
+shows a similar macro expansion depth limit. Better Enums needs a few layers of
+macro expansion more than the count of enumerands, and 112 gives the right
+amount of headroom.
 
 [vc]: https://msdn.microsoft.com/en-us/library/ft39hh4x.aspx
+
+---
+
+On MSVC, generating a macro file with more constants will not, on its own,
+allow you to declare larger enums, because of the compiler limit. On modern
+MSVC, you can bypass this by using the conforming preprocessor, by passing
+`/Zc:preprocessor`.
+
+If you have to support older versions of MSVC, you can use gcc's preprocessor
+to preprocess your enum, and include the output in your project. Create a new
+C++ source file, define `BETTER_ENUMS_MACRO_FILE` with your limits header file,
+include `enum.h`, and declare your enum. Then preprocess it using `g++ -E`. The
+full output will contain much more than just the enum, as the preprocessor will
+include headers. Extract just the expanded enum in your project. You may also
+need to be careful with the feature detection macros in `enum.h`, as they will
+be expanded according to the preprocessor macros defined by g++ rather than
+MSVC.
 
 %% description =
 How to extend limits imposed by internal macros in Better Enums.
