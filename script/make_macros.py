@@ -143,6 +143,10 @@ def generate(stream, constants, length, script):
     fprint(stream, '')
 
     fprint(stream, '')
+    fprint(stream, '#define BETTER_ENUMS_ITERATE_COUNT ' + str(length))
+    fprint(stream, '')
+
+    fprint(stream, '')
     fprint(stream, '#endif // #ifndef BETTER_ENUMS_MACRO_FILE_H')
 
 def print_err(*args):

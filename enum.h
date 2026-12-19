@@ -447,6 +447,8 @@
     X(f, l, 15) X(f, l, 16) X(f, l, 17) X(f, l, 18) X(f, l, 19) X(f, l, 20)    \
     X(f, l, 21) X(f, l, 22) X(f, l, 23)
 
+#define BETTER_ENUMS_ITERATE_COUNT 24
+
 #endif // #ifdef BETTER_ENUMS_MACRO_FILE else case
 
 
@@ -862,6 +864,43 @@ _select(const char *from, std::size_t from_length, std::size_t index)
     return index >= from_length ? '\0' : from[index];
 }
 
+#if defined(BETTER_ENUMS_HAVE_CONSTEXPR) && \
+    defined(BETTER_ENUMS_ITERATE_COUNT)
+
+struct _trimmed_name {
+    char _data[BETTER_ENUMS_ITERATE_COUNT];
+};
+
+template <std::size_t... Is>
+struct _index_sequence { };
+
+template <std::size_t N, std::size_t... Is>
+struct _make_index_sequence {
+    typedef typename _make_index_sequence<N - 1, N - 1, Is...>::type type;
+};
+
+template <std::size_t... Is>
+struct _make_index_sequence<0, Is...> {
+    typedef _index_sequence<Is...> type;
+};
+
+template <std::size_t... Is>
+BETTER_ENUMS_CONSTEXPR_ _trimmed_name
+_trim_name_impl(const char *s, std::size_t length, _index_sequence<Is...>)
+{
+    return _trimmed_name{{ _select(s, length, Is)... }};
+}
+
+BETTER_ENUMS_CONSTEXPR_ inline _trimmed_name
+_trim_name(const char *s)
+{
+    return _trim_name_impl(
+        s, _constant_length(s),
+        typename _make_index_sequence<BETTER_ENUMS_ITERATE_COUNT>::type());
+}
+
+#endif
+
 BETTER_ENUMS_CONSTEXPR_ inline char _to_lower_ascii(char c)
 {
     return c >= 0x41 && c <= 0x5A ? static_cast<char>(c + 0x20) : c;
@@ -1010,6 +1049,17 @@ struct _initialize_at_program_start {
 
 
 
+#if defined(BETTER_ENUMS_ITERATE_COUNT)
+
+#define BETTER_ENUMS_TRIM_SINGLE_STRING(ignored, index, expression)            \
+constexpr ::better_enums::_trimmed_name _trimmed_ ## index =                   \
+    ::better_enums::_trim_name(#expression);                                   \
+constexpr const char    *_final_ ## index =                                    \
+    ::better_enums::_has_initializer(#expression) ?                            \
+        _trimmed_ ## index._data : #expression;
+
+#else
+
 #define BETTER_ENUMS_TRIM_SINGLE_STRING(ignored, index, expression)            \
 constexpr std::size_t   _length_ ## index =                                    \
     ::better_enums::_constant_length(#expression);                             \
@@ -1018,6 +1068,8 @@ constexpr const char    _trimmed_ ## index [] =                                \
 constexpr const char    *_final_ ## index =                                    \
     ::better_enums::_has_initializer(#expression) ?                            \
         _trimmed_ ## index : #expression;
+
+#endif
 
 #define BETTER_ENUMS_TRIM_STRINGS(...)                                         \
     BETTER_ENUMS_ID(                                                           \
