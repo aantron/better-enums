@@ -22,10 +22,10 @@ took to compile the `iostream` file. The less the ratio, the better. Ratios less
 than 1 mean the enums compiled faster, and ratios greater than 1 mean `iostream`
 compiled faster.
 
-  - clang 23.1, fast `constexpr`: 1.84
-  - clang 23.1, full `constexpr`: 4.51
-  - gcc 11.3, fast `constexpr`: 2.34
-  - gcc 11.3, full `constexpr`: 4.04
+  - clang 23.1, fast `constexpr`: 2.41
+  - clang 23.1, full `constexpr`: 3.59
+  - gcc 11.3, fast `constexpr`: 2.69
+  - gcc 11.3, full `constexpr`: 2.88
   - VC2015RC, $cxx98: 1.18
 
 The times to merely include `enum.h` vary widely by compiler, with clang being

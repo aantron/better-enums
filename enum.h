@@ -856,12 +856,6 @@ _constant_length(const char *s, std::size_t index = 0)
     return _ends_name(s[index]) ? index : _constant_length(s, index + 1);
 }
 
-BETTER_ENUMS_CONSTEXPR_ inline char
-_select(const char *from, std::size_t from_length, std::size_t index)
-{
-    return index >= from_length ? '\0' : from[index];
-}
-
 BETTER_ENUMS_CONSTEXPR_ inline char _to_lower_ascii(char c)
 {
     return c >= 0x41 && c <= 0x5A ? static_cast<char>(c + 0x20) : c;
@@ -1001,23 +995,55 @@ struct _initialize_at_program_start {
 
 
 
-#define BETTER_ENUMS_SELECT_SINGLE_CHARACTER(from, from_length, index)         \
-    ::better_enums::_select(from, from_length, index),
+// Compile-time name trimming based on an std::integer_sequence-like technique.
+namespace better_enums {
 
-#define BETTER_ENUMS_SELECT_CHARACTERS(from, from_length)                      \
-    BETTER_ENUMS_ITERATE(                                                      \
-        BETTER_ENUMS_SELECT_SINGLE_CHARACTER, from, from_length)
+template <std::size_t Length>
+struct _trimmed_name {
+    char _data[Length + 1];
+};
 
+template <std::size_t... Is>
+struct _index_sequence { };
 
+// Recursive template; _make_index_sequence<3> eventually expands to
+// _index_sequence<0, 1, 2>.
+template <std::size_t N, std::size_t... Is>
+struct _make_index_sequence {
+    typedef typename _make_index_sequence<N - 1, N - 1, Is...>::type type;
+};
+
+template <std::size_t... Is>
+struct _make_index_sequence<0, Is...> {
+    typedef _index_sequence<Is...> type;
+};
+
+// Use _make_index_sequence (expanding to _index_sequence) to index the
+// generated name using a template parameter pack for trimming.
+template <std::size_t Length, std::size_t... Is>
+constexpr _trimmed_name<Length>
+_trim_name_impl(const char *s, _index_sequence<Is...>)
+{
+    return _trimmed_name<Length>{{ s[Is]... }};
+}
+
+template <std::size_t Length>
+constexpr inline _trimmed_name<Length> _trim_name(const char *s)
+{
+    return
+        _trim_name_impl<Length>(
+            s, typename _make_index_sequence<Length>::type());
+}
+
+} // namespace better_enums
 
 #define BETTER_ENUMS_TRIM_SINGLE_STRING(ignored, index, expression)            \
-constexpr std::size_t   _length_ ## index =                                    \
-    ::better_enums::_constant_length(#expression);                             \
-constexpr const char    _trimmed_ ## index [] =                                \
-    { BETTER_ENUMS_SELECT_CHARACTERS(#expression, _length_ ## index) };        \
+constexpr auto          _trimmed_ ## index =                                   \
+    ::better_enums::_trim_name<                                                \
+        ::better_enums::_constant_length(#expression)>(#expression);           \
 constexpr const char    *_final_ ## index =                                    \
     ::better_enums::_has_initializer(#expression) ?                            \
-        _trimmed_ ## index : #expression;
+        _trimmed_ ## index._data : #expression;
 
 #define BETTER_ENUMS_TRIM_STRINGS(...)                                         \
     BETTER_ENUMS_ID(                                                           \

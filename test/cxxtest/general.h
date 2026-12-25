@@ -251,8 +251,6 @@ static_assert_1((std::is_same<decltype(std::declval<std::ostream&>() << +Enum::O
 
 }
 
-#ifdef BETTER_ENUMS_CONSTEXPR_TO_STRING
-
 constexpr bool same_string(const char *r, const char *s, size_t index = 0)
 {
     return
@@ -261,6 +259,8 @@ constexpr bool same_string(const char *r, const char *s, size_t index = 0)
         r[index] != s[index] ? false :
         same_string(r, s, index + 1);
 }
+
+#ifdef BETTER_ENUMS_CONSTEXPR_TO_STRING
 
 static_assert_1(same_string((+Depth::HighColor)._to_string(), "HighColor"));
 static_assert_1(Depth::_names().size() == 2);
@@ -284,6 +284,29 @@ SLOW_ENUM(SlowEnum, short, One = 1, Two, Three)
 
 static_assert_1((+slow_enum_test::SlowEnum::One)._to_string()[3] == '\0');
 static_assert_1(slow_enum_test::SlowEnum::_names()[0][0] == 'O');
+
+namespace long_name_test {
+
+SLOW_ENUM(
+    LongName, short, AnInitializedEnumerandWithAVeryLongName = 7, ShortName = 2)
+
+}
+
+constexpr const char *const long_name_to_string =
+    (+long_name_test::LongName::
+         AnInitializedEnumerandWithAVeryLongName)._to_string();
+
+static_assert_1(same_string(
+    long_name_to_string,
+    "AnInitializedEnumerandWithAVeryLongName"));
+static_assert_1(same_string(
+    long_name_test::LongName::_names()[0],
+    "AnInitializedEnumerandWithAVeryLongName"));
+static_assert_1(
+    long_name_test::LongName::_from_string(
+        "AnInitializedEnumerandWithAVeryLongName")
+    == +long_name_test::LongName::
+        AnInitializedEnumerandWithAVeryLongName);
 
 #endif // #ifdef BETTER_ENUMS_HAVE_CONSTEXPR
 
@@ -380,6 +403,30 @@ class SlowEnumTests : public CxxTest::TestSuite {
         TS_ASSERT(one == slow_enum_test::SlowEnum::One);
         TS_ASSERT(slow_enum_test::SlowEnum::One == one);
         TS_ASSERT(one < slow_enum_test::SlowEnum::Two);
+#endif // #ifdef BETTER_ENUMS_HAVE_CONSTEXPR
+    }
+
+    void test_long_name_trimming()
+    {
+#ifdef BETTER_ENUMS_HAVE_CONSTEXPR
+        const long_name_test::LongName value =
+            +long_name_test::LongName:: AnInitializedEnumerandWithAVeryLongName;
+
+        TS_ASSERT_EQUALS(
+            strcmp(value._to_string(),
+                   "AnInitializedEnumerandWithAVeryLongName"),
+            0);
+        TS_ASSERT_EQUALS(
+            strcmp(long_name_test::LongName::_names()[0],
+                   "AnInitializedEnumerandWithAVeryLongName"),
+            0);
+        TS_ASSERT_EQUALS(
+            long_name_test::LongName::_from_string(
+                "AnInitializedEnumerandWithAVeryLongName"),
+            value);
+        TS_ASSERT_EQUALS(
+            long_name_test::LongName::_from_string("ShortName"),
+            +long_name_test::LongName::ShortName);
 #endif // #ifdef BETTER_ENUMS_HAVE_CONSTEXPR
     }
 };
