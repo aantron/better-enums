@@ -664,8 +664,6 @@ continue_with(T, U value) { return value; }
 
 // Values array declaration helper.
 
-// Get intrinsic value of an (Enum::value) by taking advantage of C-conversion's
-// parentheses priority.
 template <typename EnumType>
 struct _eat_assign {
     explicit BETTER_ENUMS_CONSTEXPR_ _eat_assign(EnumType value) : _value(value)
@@ -981,6 +979,16 @@ struct _initialize_at_program_start {
 
 // Array generation macros.
 
+// When creating the array of the values of an enum, if the user declared an
+// enumerand with a value, like Enum::Foo = 1, this is not a valid expression in
+// an array initializer. We turn it into a valid expression by prefixing
+// Enum::Foo by a cast to a type that has an operator=.
+//
+// The exact sequence of casts here developed over time to handle various
+// obscure situations that can be difficult to reproduce in CI. For example, see
+//
+//   https://github.com/aantron/better-enums/issues/53
+//   https://github.com/aantron/better-enums/pull/70
 #define BETTER_ENUMS_EAT_ASSIGN_SINGLE(EnumType, index, expression)            \
     (EnumType)((::better_enums::_eat_assign<EnumType>)EnumType::expression),
 
