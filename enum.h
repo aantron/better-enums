@@ -1262,6 +1262,8 @@ namespace better_enums_data_ ## Enum {                                         \
 static ::better_enums::_initialize_at_program_start<Enum>                      \
                                                 _force_initialization;         \
                                                                                \
+/* Enumerand names must be in scope here because they are unqualified in the */\
+/* generated initializer expressions. */                                       \
 enum _putNamesInThisScopeAlso { __VA_ARGS__ };                                 \
                                                                                \
 BETTER_ENUMS_IGNORE_OLD_CAST_HEADER                                            \
