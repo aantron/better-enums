@@ -223,6 +223,13 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES Clang)
             linking "-Wno-unsafe-buffer-usage")
     endif()
 
+    # Clang 23+ includes this in -Weverything; underlying code is by design.
+    if(CMAKE_CXX_COMPILER_ID MATCHES Clang
+       AND NOT CMAKE_CXX_COMPILER_VERSION VERSION_LESS 23)
+        add_cxx_flag_to_target_if_supported(
+            linking "-Wno-lifetime-safety-intra-tu-suggestions")
+    endif()
+
     add_definitions("-Werror")
 endif()
 

@@ -68,6 +68,10 @@ jobs:
             image: ubuntu:24.04
             cc: clang++-18
             install: "clang-18 make"
+          - name: clang-23
+            image: ghcr.io/mattkretz/cplusplus-ci/clang23
+            cc: clang++-23
+            install: ""
 
     steps:
       - uses: actions/checkout@v7
