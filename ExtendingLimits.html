@@ -1,0 +1,146 @@
+<!-- Generated automatically - edit the templates! -->
+
+<!DOCTYPE html>
+
+<html>
+<head>
+
+<title>Extending limits - Better Enums</title>
+
+<link rel="canonical" href="http://aantron.github.io/better-enums/ExtendingLimits.html" />
+<meta name="description" content="How to extend limits imposed by internal macros in Better Enums." />
+<meta name="author" content="Anton Bachin" />
+
+<meta name="viewport" content="width=device-width" />
+
+<link rel="stylesheet" href="better-enums.css" />
+
+<script>
+  (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
+  (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
+  m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
+  })(window,document,'script','//www.google-analytics.com/analytics.js','ga');
+
+  ga('create', 'UA-62962513-1', 'auto');
+  ga('send', 'pageview');
+
+</script>
+
+</head>
+<body class="">
+
+<nav>
+  <div class="container">
+    <a class="first" href="https://raw.githubusercontent.com/aantron/better-enums/1.0.0/enum.h"
+download>Download</a>
+    <a href="https://github.com/aantron/better-enums">GitHub</a>
+    <a href="index.html">Home</a>
+    <a href="tutorial/HelloWorld.html">Tutorial</a>
+    <a href="ApiReference.html">Reference</a>
+  </div>
+</nav>
+
+<div class="spacer">&nbsp;</div>
+
+<header>
+  <div class="container">
+    <section>
+      <h1><a href="index.html">Better Enums</a></h1>
+      <h2>Reflective compile-time enums for <span class="cpp">C++</span></h2>
+      <h3>Open-source under the BSD license</h3>
+    </section>
+
+    <section class="notes">
+      <p>Version 1.0.0</p>
+      <p>To install, just add <code>enum.h</code> to your project.</p>
+      <p>
+        Visit the GitHub repo for issues, feedback, and the latest development.
+      </p>
+    </section>
+
+    <section class="buttons">
+      <a href="https://raw.githubusercontent.com/aantron/better-enums/1.0.0/enum.h"
+download>Download <code>enum.h</code></a>
+      <a href="https://github.com/aantron/better-enums">GitHub</a>
+    </section>
+  </div>
+</header>
+
+<div class="main">
+  <div class="container">
+
+
+<h2>Extending limits</h2>
+<p>The <code>BETTER_ENUM</code> macro makes heavy use of the preprocessor, and some of the
+internal macros have size limits on the number of constants you can declare. If you run into this, you can extend the limit by following the instructions on
+this page.</p>
+<p>The default limit is 112 constants in an enum. To extend:</p>
+<ol>
+<li>Pick your desired limit. I will use 512 constants as an example.</li>
+<li>Get <code>make_macros.py</code> from your copy of the full Better Enums distribution
+or from <a href="https://raw.githubusercontent.com/aantron/better-enums/master/script/make_macros.py" download>GitHub</a>.</li>
+<li>You will run this script to generate a header file containing some
+replacement macros for <code>enum.h</code> to use. Pick a name for this file and a
+location somewhere in your include path. I will assume that this file is
+<code>common/enum_macros.h</code> in your project.</li>
+<li>Run <code>python make_macros.py 512 &gt; common/enum_macros.h</code>.</li>
+<li><p>Define <code>BETTER_ENUMS_MACRO_FILE &lt;common/enum_macros.h&gt;</code> before including
+<code>enum.h</code>. This is typically done by supplying extra flags to the compiler
+on the command line:</p>
+<ul>
+<li>For g++ and clang++, <code>-DBETTER_ENUMS_MACRO_FILE='&lt;common/enum_macros.h&gt;'</code></li>
+<li>For VC++, <code>\DBETTER_ENUMS_MACRO_FILE='&lt;common/enum_macros.h&gt;'</code></li>
+<li>With CMake, you may need something like
+<code>add_definitions(-DBETTER_ENUMS_MACRO_FILE="${CMAKE_SOURCE_DIR}/src/enum-macros.h")</code></li>
+</ul>
+<p>You can also create a new header file that defines this macro, and then
+includes <code>enum.h</code>. Then, include your new file everywhere where you would
+otherwise include <code>enum.h</code>:</p>
+<pre class="comment"><em>#pragma once
+
+#define BETTER_ENUMS_MACRO_FILE &lt;common/enum_macros.h&gt;
+#include &lt;enum.h&gt;</em></pre></li>
+<li><p>Enjoy the looser limit!</p>
+</li>
+<li>You don't need <code>make_macros.py</code> anymore. It's not part of your build
+process and you can delete it.</li>
+</ol>
+<hr>
+<p>The default limit is set to 112 enumerands for compatibility with old versions
+of MSVC. These are <a href="https://msdn.microsoft.com/en-us/library/ft39hh4x.aspx">documented</a> as supporting 127 enumerands, and testing
+shows a similar macro expansion depth limit. Better Enums needs a few layers of
+macro expansion more than the count of enumerands, and 112 gives the right
+amount of headroom.</p>
+<hr>
+<p>On MSVC, generating a macro file with more constants will not, on its own,
+allow you to declare larger enums, because of the compiler limit. On modern
+MSVC, you can bypass this by using the conforming preprocessor, by passing
+<code>/Zc:preprocessor</code>.</p>
+<p>If you have to support older versions of MSVC, you can use gcc's preprocessor
+to preprocess your enum, and include the output in your project. Create a new
+C++ source file, define <code>BETTER_ENUMS_MACRO_FILE</code> with your limits header file,
+include <code>enum.h</code>, and declare your enum. Then preprocess it using <code>g++ -E</code>. The
+full output will contain much more than just the enum, as the preprocessor will
+include headers. Extract just the expanded enum in your project. You may also
+need to be careful with the feature detection macros in <code>enum.h</code>, as they will
+be expanded according to the preprocessor macros defined by g++ rather than
+MSVC.</p>
+
+
+  </div>
+</div>
+
+<footer>
+  <div class="container">
+    Copyright &copy; 2015-2026 Anton Bachin. Released under the BSD 2-clause
+    license. See
+    <a href="https://github.com/aantron/better-enums/blob/1.0.0/doc/LICENSE">
+    LICENSE</a>.
+    <br />
+    This page is part of the documentation for Better Enums 1.0.0.
+  </div>
+</footer>
+
+</body>
+</html>
+
